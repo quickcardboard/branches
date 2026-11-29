@@ -99,7 +99,8 @@ body {
   background: var(--veil);
   transition: opacity .8s; pointer-events: none;
 }
-#start.gone { opacity: 0; }
+#start.gone { opacity: 0; visibility: hidden; transition: opacity .8s, visibility 0s .8s; }
+#start.gone #begin { pointer-events: none; }   /* the faded intro must never catch touches */
 .card { max-width: 22rem; text-align: center; display: grid; gap: 14px; justify-items: center; }
 .card h1 { font-family: var(--font-display); font-weight: 600; font-size: 44px; line-height: 1; margin: 0; letter-spacing: .01em; text-wrap: balance; }
 .card p { margin: 0; color: var(--ink-soft); font-size: 15px; line-height: 1.5; }
@@ -207,7 +208,7 @@ body {
 <div id="aimHud"></div>
 <div id="toast" aria-live="polite"></div>
 <div id="turn"><span id="turnHint">drag the ground to turn and tilt</span></div>
-<div id="ver">v8</div>
+<div id="ver">v9</div>
 <div id="flickDbg" hidden></div>
 <div id="tip"></div>
 <div id="over"><div class="card"><h1>The tree falls dormant</h1><p id="overText"></p><button id="again">Grow a new tree</button></div></div>
@@ -594,7 +595,7 @@ function genTree(seed) {
   const twigDir = q => {
     const out = new V3(q.x, 0, q.z); if (out.lengthSq() < 1e-4) out.set(R() - .5, 0, R() - .5);
     out.normalize().applyAxisAngle(UP, (R() - .5) * 1.4);
-    return out.multiplyScalar(0.9).add(new V3(0, 0.15 + R() * 0.3, 0)).normalize();
+    return out.multiplyScalar(0.6).add(new V3(0, 0.45 + R() * 0.5, 0)).normalize();
   };
   const branch = (parent, start, dir, len, r, depth) => {
     const n = depth === 0 ? 3 : depth === 1 ? 3 : 1 + (R() < 0.45 ? 1 : 0);
@@ -602,7 +603,7 @@ function genTree(seed) {
     let p = start.clone(), d = dir.clone().normalize(), seg = parent, rr = r;
     const rEnd = r * (depth === 0 ? 0.66 : 0.6);
     for (let i = 0; i < n; i++) {
-      d.x += (R() - .5) * 0.3; d.z += (R() - .5) * 0.3; d.y += depth === 0 ? 0.2 : depth === 1 ? 0.08 : 0.03; d.normalize();
+      d.x += (R() - .5) * 0.25; d.z += (R() - .5) * 0.25; d.y += depth === 0 ? 0.2 : depth === 1 ? 0.16 : 0.06; d.normalize();
       const q = p.clone().addScaledVector(d, len / n);
       const r1 = r + (rEnd - r) * ((i + 1) / n);
       seg = new Seg(p, q, rr, r1, depth, seg);
@@ -619,11 +620,11 @@ function genTree(seed) {
       u.cross(d).normalize(); const v = d.clone().cross(u).normalize();
       for (let j = 0; j < k; j++) {
         const az = az0 + j * (Math.PI * 2 / k) + (R() - .5) * 0.5;
-        const spread = (depth === 0 ? 0.8 : 0.62) + R() * 0.25;
+        const spread = (depth === 0 ? 0.48 : 0.45) + R() * 0.2;
         const nd = d.clone().multiplyScalar(Math.cos(spread))
           .addScaledVector(u, Math.cos(az) * Math.sin(spread))
           .addScaledVector(v, Math.sin(az) * Math.sin(spread));
-        nd.x *= 0.78; nd.z *= 0.78; nd.y += 0.1; nd.normalize();
+        nd.x *= 0.62; nd.z *= 0.62; nd.y += 0.2; nd.normalize();
         branch(seg, p, nd, len * (0.74 + R() * 0.1), rEnd * 0.86, depth + 1);
       }
     }
@@ -653,10 +654,11 @@ const stemLenOf = type => (type.stem || 0.1) + type.r * 0.6;
 const hangLen = type => stemLenOf(type) + type.r * 0.8;
 const fruitCenter = (type, attach) => attach.clone().add(new V3(0, -hangLen(type), 0));
 // fruit must never grow through wood; it may touch other fruit
-function clearOfWood(center, r) {
+function clearOfWood(center, r, ignore) {
   if (center.y - r < 0.6) return false;
   const cp = new V3();
-  for (const s of segs) { const t = closestOnSeg(center, s.a, s.b, cp); if (center.distanceTo(cp) < r + s.radiusAt(t) + 0.02) return false; }
+  // fruit may rest against wood (it is pushed clear as it hangs); it just can't start deep inside a branch
+  for (const s of segs) { if (ignore && ignore.has(s)) continue; const t = closestOnSeg(center, s.a, s.b, cp); if (center.distanceTo(cp) < r * 0.45 + s.radiusAt(t)) return false; }
   return true;
 }
 const twigLoad = tw => tw.reduce((n, s) => n + s.fruits.length + s.blooms.length, 0);
@@ -677,7 +679,7 @@ function spawnBlossom(onlyTwig, ripeNow) {
     const A = seg.a.clone().lerp(seg.b, t);
     if (hanging.some(o => o.attach.distanceTo(A) < 0.05) || blossoms.some(o => o.attach.distanceTo(A) < 0.05)) continue;
     const type = pickType();
-    if (!clearOfWood(fruitCenter(type, A), type.r)) continue;
+    if (!clearOfWood(fruitCenter(type, A), type.r, new Set([...tw, seg.parent]))) continue;   // its own twig doesn't block it: the fruit rests against it
     const mods = rollMods(type.key);
     if (ripeNow) { openFruit(type, seg, t, A, mods, 1); return true; }
     const flower = makeFlower(type, mods, A); flower.scale.setScalar(0.001); tree.add(flower);
@@ -720,6 +722,7 @@ function makeFruit(type, seg, t, attach, mods = {}) {
   return f;
 }
 // hanging fruit settle under their stems and push touching neighbours aside
+const cpW = new V3(), tmpW = new V3();
 function relaxHanging(rdt) {
   const hs = hanging, tmp = new V3();
   for (const f of hs) { tmp.copy(f.attach); tmp.y -= hangLen(f.type); f.pos.lerp(tmp, Math.min(1, rdt * 3)); }
@@ -731,6 +734,10 @@ function relaxHanging(rdt) {
       a.pos.addScaledVector(n, -push); b.pos.addScaledVector(n, push);
     }
     for (const f of hs) { const v = f.pos.clone().sub(f.attach); if (v.y > -0.03) v.y = -0.03; v.setLength(hangLen(f.type)); f.pos.copy(f.attach).add(v); }
+    for (const f of hs) for (const sg of segs) {          // rest against wood instead of passing through it
+      const t = closestOnSeg(f.pos, sg.a, sg.b, cpW), rr = f.type.r + sg.radiusAt(t), d = f.pos.distanceTo(cpW);
+      if (d < rr && d > 1e-5) f.pos.addScaledVector(tmpW.copy(f.pos).sub(cpW).multiplyScalar(1 / d), rr - d);
+    }
   }
   for (const f of hs) { f.group.position.copy(f.pos); f.group.quaternion.setFromUnitVectors(UP, tmp.copy(f.attach).sub(f.pos).normalize()); }
 }
@@ -779,7 +786,7 @@ function crownPoint(scale) {
   for (;;) {
     const x = (growRand() * 2 - 1), y = (growRand() * 2 - 1), z = (growRand() * 2 - 1);
     if (x * x + y * y + z * z > 1) continue;
-    return new V3(x * 2.4 * scale, 4.1 + y * 1.5 * scale, z * 2.4 * scale);
+    return new V3(x * 1.45 * scale, 4.7 + y * 2.4 * scale, z * 1.45 * scale);   // tall and narrow, to fit a portrait screen
   }
 }
 function nearWood(p, d) { const cp = new V3(); return segs.some(s => { closestOnSeg(p, s.a, s.b, cp); return cp.distanceTo(p) < d; }); }
@@ -804,7 +811,7 @@ function branchStep(used) {
   for (const [sg, v] of pull) if (v.n > most || (v.n === most && growRand() < 0.5)) { node = sg; most = v.n; }
   used.add(node);
   const dir = pull.get(node).dir.normalize();
-  dir.y = clamp(dir.y, -0.12, 0.3); dir.normalize();   // fruiting spurs grow outward more than upward
+  dir.y += 0.05; dir.normalize();
   const root = node.depth >= 2 ? twigRoots().find(r => chainFrom(r).includes(node)) : null;
   const tw = root ? chainFrom(root) : null;
   const isTip = tw && tw[tw.length - 1] === node;
@@ -1036,12 +1043,12 @@ function newChain(h) {
 }
 const fmt = n => (Math.round(n * 10) / 10).toString();
 const chainTotal = c => c.handValue * c.mult * c.xmult;
-// a knock: a falling fruit frees a ripe fruit; kin adds, a mismatch subtracts
+// a knock: a falling fruit frees a ripe fruit; a kin knock adds its kin bonus
 function knockBonus(c, knocker, knocked) {
   if (!c || c.done || !knocker) return;
   c.step++;
   if (knocker.type === knocked.type) { c.mult += knocked.type.kin; knocked.kin = knocker.kin = true; chainNote(knocked, c); chainNote(knocked, c, 2); }
-  else { c.mult = Math.max(1, c.mult - TUNE.mismatch); chainNote(knocked, c); }
+  else chainNote(knocked, c);   // a knock of a different variety neither adds nor subtracts
   if (has('windchime')) { c.mult += 1; pulseTool('windchime', '+1'); }
   knocker.flash = knocked.flash = 1;
   voice('chime', SCALE[7 + (c.step % 4)], 0.5);
@@ -1765,7 +1772,8 @@ canvas.addEventListener('pointerdown', e => {
   pointerId = e.pointerId;
   startPt = { x: e.clientX, y: e.clientY }; downAt = performance.now(); lastX = e.clientX; lastY = e.clientY;
   samples = [{ x: e.clientX, y: e.clientY, t: e.timeStamp }]; trace = [samples[0]]; aimHist = [];
-  mode = touchesGround(e.clientX, e.clientY) ? 'turn' : 'pending';
+  // a branch under the blade tip always wins; otherwise the ground or trunk turns the tree
+  mode = aimAt({ x: e.clientX, y: e.clientY - TIP_OFFSET }) ? 'pending' : touchesGround(e.clientX, e.clientY) ? 'turn' : 'pending';
 });
 canvas.addEventListener('pointermove', e => {
   if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -1975,6 +1983,7 @@ requestAnimationFrame(loop);
 window.__orchard = { chainLog, aimAt, evaluateHand, performCut, toScreen, tree, ITEMS, openShop, buyOffer, choosePack, reroll, sellTool, closeShop, newRun, applyItem, flickDebug,
   get segs() { return segs; }, get hanging() { return hanging; }, get falling() { return falling; }, get blossoms() { return blossoms; }, get openSpace() { return openSpace; },
   get state() { return { harvest, coins, season, offering, prunesLeft, discardsLeft, bloom, tools: [...tools], pouch: [...pouch], upgradeChance: JSON.parse(JSON.stringify(upgradeChance)), shopOpen: !!shop }; },
+  get gesture() { return { mode, aim: !!aim, armed: isArmed(), samples: samples.length }; },
   get shop() { return shop; }, setCoins(n) { coins = n; updateHud(); }, setUpgrade(v, u, c) { upgradeChance[v] = upgradeChance[v] || {}; upgradeChance[v][u] = c; } };
 })();
 </script>

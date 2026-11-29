@@ -152,7 +152,7 @@ body {
 <div id="aimHud"></div>
 <div id="toast" aria-live="polite"></div>
 <div id="turn"><span id="turnHint">drag the ground to turn and tilt</span></div>
-<div id="ver">v5</div>
+<div id="ver">v5.1</div>
 
 <div id="start">
   <div class="card">
@@ -842,7 +842,7 @@ function fruitBeyond(s, t) {
   return out;
 }
 // aim: snap the blade tip to the nearest cuttable branch on screen
-function aimAt(tip) {
+function aimAt(tip, keep) {
   tree.updateMatrixWorld(true); camera.updateMatrixWorld();
   const A = {}, B = {};
   let best = null;
@@ -855,7 +855,7 @@ function aimAt(tip) {
     if (s.radiusAt(t) > MAX_CUT_R) continue;
     const px = A.x + dx * u, py = A.y + dy * u, d = Math.hypot(px - tip.x, py - tip.y);
     const z = A.z + (B.z - A.z) * u;
-    const score = d + z * 4;          // nearer to the camera wins ties
+    const score = d + z * 4 - (keep && keep === s ? 10 : 0);   // nearer the camera wins ties; the current branch is sticky
     if (d < 46 && (!best || score < best.score)) best = { s, t, x: px, y: py, dir: Math.atan2(dy, dx), score };
   }
   if (!best) return null;
@@ -1135,6 +1135,7 @@ function removeFruit(f) {
 const pointers = new Map();
 let pointerId = null, mode = null, downAt = 0, startPt = null, lastX = 0, lastY = 0, samples = [];
 let rotVel = 0, slowHold = false, slowPulse = 0, aim = null, slash = null, pinch = null;
+let trace = [], aimHist = [];   // recent finger positions and aims, to rewind a flick to where it started
 const AIM_STEADY = 380;   // the aim only moves while the finger is slow; a flick cuts the last steady aim
 const TIP_OFFSET = 46, FLICK = 1100, HOLD_MS = 160;
 const raycaster = new THREE.Raycaster();
@@ -1169,7 +1170,8 @@ function speedNow() {
   const a = samples[0], b = samples[samples.length - 1], dt = Math.max(8, b.t - a.t);
   return { v: Math.hypot(b.x - a.x, b.y - a.y) / dt * 1000, dx: b.x - a.x, dy: b.y - a.y };
 }
-function enterAim(x, y) { mode = 'aim'; slowHold = true; aim = aimAt({ x, y: y - TIP_OFFSET }); showAim(aim); }
+function setAim(a, t) { aim = a; showAim(aim); aimHist.push({ aim: a, t }); if (aimHist.length > 40) aimHist.shift(); }
+function enterAim(x, y, t) { mode = 'aim'; slowHold = true; setAim(aimAt({ x, y: y - TIP_OFFSET }), t); }
 
 canvas.addEventListener('pointerdown', e => {
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -1188,7 +1190,7 @@ canvas.addEventListener('pointerdown', e => {
   if (pointerId !== null || pointers.size > 2) return;
   pointerId = e.pointerId;
   startPt = { x: e.clientX, y: e.clientY }; downAt = performance.now(); lastX = e.clientX; lastY = e.clientY;
-  samples = [{ x: e.clientX, y: e.clientY, t: e.timeStamp }];
+  samples = [{ x: e.clientX, y: e.clientY, t: e.timeStamp }]; trace = [samples[0]]; aimHist = [];
   mode = touchesGround(e.clientX, e.clientY) ? 'turn' : 'pending';
 });
 canvas.addEventListener('pointermove', e => {
@@ -1207,15 +1209,28 @@ canvas.addEventListener('pointermove', e => {
   }
   const prev = samples[samples.length - 1];
   const step = prev ? Math.hypot(e.clientX - prev.x, e.clientY - prev.y) : 0;
-  samples.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
-  if (mode === 'pending' && Math.hypot(e.clientX - startPt.x, e.clientY - startPt.y) > 8) enterAim(e.clientX, e.clientY);
+  samples.push({ x: e.clientX, y: e.clientY, t: e.timeStamp }); trace.push(samples[samples.length - 1]); if (trace.length > 60) trace.shift();
+  if (mode === 'pending' && Math.hypot(e.clientX - startPt.x, e.clientY - startPt.y) > 8) enterAim(e.clientX, e.clientY, e.timeStamp);
   if (mode !== 'aim') return;
   const sp = speedNow();
   if (sp.v > FLICK || step > 70) { if (aim) flickCut(step > 70 && sp.v <= FLICK ? { dx: e.clientX - prev.x, dy: e.clientY - prev.y } : sp); return; }
-  if (sp.v < AIM_STEADY && step < 20) { aim = aimAt({ x: e.clientX, y: e.clientY - TIP_OFFSET }); showAim(aim); }
+  if (sp.v < AIM_STEADY && step < 20) setAim(aimAt({ x: e.clientX, y: e.clientY - TIP_OFFSET }, aim && aim.s), e.timeStamp);
 });
+// the moment the finger started speeding up: walk back while each step was fast
+function flickStart() {
+  let i = trace.length - 1;
+  while (i > 0) {
+    const a = trace[i - 1], b = trace[i];
+    if (Math.hypot(b.x - a.x, b.y - a.y) / Math.max(4, b.t - a.t) * 1000 < 250) break;
+    i--;
+  }
+  return trace[Math.max(0, i - 1)].t;
+}
 function flickCut(sp) {
-  const a = aim;
+  const t0 = flickStart();
+  let a = aim;
+  for (let k = aimHist.length - 1; k >= 0; k--) if (aimHist[k].t <= t0) { a = aimHist[k].aim || a; break; }
+  if (!a) { endAim(); mode = 'done'; return; }
   const len = Math.hypot(sp.dx, sp.dy) || 1, ux = sp.dx / len, uy = sp.dy / len;
   slash = { x0: a.x - ux * 80, y0: a.y - uy * 80, x1: a.x + ux * 80, y1: a.y + uy * 80, t: 1 };
   endAim(); mode = 'done';
@@ -1228,7 +1243,7 @@ function endPointer(e, cancelled) {
   if (e.pointerId !== pointerId) return;
   pointerId = null;
   if (mode === 'aim') {
-    samples.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
+    samples.push({ x: e.clientX, y: e.clientY, t: e.timeStamp }); trace.push(samples[samples.length - 1]);
     const sp = speedNow();
     if (!cancelled && sp.v > FLICK && aim) flickCut(sp); else endAim();   // lift without a flick cancels
   } else if (mode === 'pending' && !cancelled && performance.now() - downAt < 400) {
@@ -1322,7 +1337,7 @@ function drawDrops(drops) {
 let started = false, timeScale = 1, acc = 0, last = performance.now(), clockT = 0;
 function loop(now) {
   const rdt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (mode === 'pending' && now - downAt > HOLD_MS && startPt) enterAim(startPt.x, startPt.y);
+  if (mode === 'pending' && now - downAt > HOLD_MS && startPt) enterAim(startPt.x, startPt.y, samples.length ? samples[samples.length - 1].t : 0);
   if (slowPulse > 0) slowPulse -= rdt;
   const target = slowHold ? 0.2 : (slowPulse > 0 ? 0.35 : 1);
   timeScale += (target - timeScale) * Math.min(1, rdt * 10);

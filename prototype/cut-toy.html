@@ -116,6 +116,41 @@ body {
 #over.on { display: grid; }
 #again { margin-top: 8px; font: 700 16px var(--font-ui); color: #2a2340; background: var(--jar-light); border: 0; border-radius: 999px; padding: 12px 32px; cursor: pointer; }
 #again:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+#coinsHud { font-size: 12px; color: var(--jar-light); font-variant-numeric: tabular-nums; }
+#shop { position: fixed; inset: 0; display: none; background: rgba(24, 20, 42, 0.82); overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: calc(env(safe-area-inset-top, 0px) + 20px) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 24px) max(16px, env(safe-area-inset-left, 0px)); }
+#shop.on { display: block; }
+.shop-inner { max-width: 30rem; margin: 0 auto; display: grid; gap: 14px; }
+#cart { border-radius: 14px; padding: 14px 16px; border: 1px dashed transparent; transition: border-color .2s, background .2s; }
+#cart.sell { border-color: var(--jar-light); background: rgba(255, 217, 138, .08); }
+#cart h2 { font-family: var(--font-display); font-weight: 600; font-size: 26px; margin: 0 0 6px; text-wrap: balance; }
+#cart p { margin: 0; color: var(--ink-soft); font-size: 13px; line-height: 1.45; }
+#wallet { color: var(--jar-light) !important; font-weight: 700; font-size: 15px !important; margin-top: 6px !important; }
+#shelf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.item { min-width: 0; text-align: left; display: grid; gap: 4px; align-content: start; padding: 12px; border-radius: 12px; font: inherit; color: var(--ink);
+  background: rgba(253, 245, 234, .07); border: 1px solid rgba(253, 245, 234, .18); cursor: pointer; }
+.item:disabled { opacity: .45; cursor: default; }
+.item.uncommon { border-color: rgba(150, 200, 255, .5); }
+.item.rare { border-color: rgba(255, 217, 138, .75); }
+.item.packet { border-style: dashed; }
+.item b { font-size: 15px; line-height: 1.25; }
+.item .tag { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); }
+.item .txt { font-size: 12.5px; color: var(--ink-soft); line-height: 1.4; }
+.item .price { font-size: 13px; color: var(--jar-light); font-weight: 700; margin-top: 2px; }
+.item:focus-visible, .pick:focus-visible, .shop-row button:focus-visible { outline: 2px solid var(--jar-light); outline-offset: 2px; }
+.pick { display: grid; gap: 2px; text-align: left; font: inherit; color: var(--ink); background: rgba(253, 245, 234, .08); border: 1px solid rgba(253, 245, 234, .2); border-radius: 10px; padding: 8px; cursor: pointer; }
+.pick b { font-size: 13px; }
+.shop-row { display: flex; gap: 10px; justify-content: space-between; flex-wrap: wrap; }
+.shop-row button { font: 700 15px var(--font-ui); border-radius: 999px; padding: 11px 20px; cursor: pointer; border: 1px solid rgba(253,245,234,.3); background: transparent; color: var(--ink); }
+#nextSeason { background: var(--jar-light); color: #2a2340; border-color: transparent; }
+.shop-row button:disabled { opacity: .45; }
+.tools-head { font-size: 13px; font-weight: 700; } .tools-head span { font-weight: 500; color: var(--ink-soft); }
+#toolSlots { display: grid; gap: 8px; }
+.tool { padding: 10px 12px; border-radius: 10px; background: rgba(253, 245, 234, .09); display: grid; gap: 2px; touch-action: none; cursor: grab; font-size: 12.5px; }
+.tool b { font-size: 14px; } .tool span { color: var(--ink-soft); }
+.tool.empty { background: transparent; border: 1px dashed rgba(253,245,234,.2); color: var(--ink-soft); cursor: default; }
+.tool.dragging { opacity: .3; }
+.tool.ghost { position: fixed; z-index: 50; pointer-events: none; transform: translate(-50%, -60%); width: min(80vw, 22rem); background: rgba(60, 52, 92, .95); box-shadow: 0 8px 24px rgba(0,0,0,.35); }
 @media (prefers-reduced-motion: reduce) { #jar.paid { animation: none; } }
 </style>
 
@@ -124,13 +159,13 @@ body {
 
 <div id="hud">
   <div class="cluster">
-    <svg id="jar" viewBox="0 0 30 36" aria-label="Rent jar">
+    <svg id="jar" viewBox="0 0 30 36" aria-label="The spirit's offering">
       <defs><clipPath id="jarClip"><path d="M8 7h14v3c4 2 6 6 6 11v8c0 3-2 5-5 5H7c-3 0-5-2-5-5v-8c0-5 2-9 6-11z"/></clipPath></defs>
       <rect id="jarFill" x="0" y="36" width="30" height="0" fill="var(--jar-light)" clip-path="url(#jarClip)"/>
       <path d="M8 7h14v3c4 2 6 6 6 11v8c0 3-2 5-5 5H7c-3 0-5-2-5-5v-8c0-5 2-9 6-11z" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
       <rect x="7" y="3" width="16" height="4" rx="1.5" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
     </svg>
-    <div class="jar-meta"><span id="coinText">0 / 40</span><div id="seasons" aria-label="Seasons paid"></div></div>
+    <div class="jar-meta"><span id="coinText">0 / 40</span><span id="coinsHud">0 coins</span><div id="seasons" aria-label="Seasons"></div></div>
   </div>
   <div class="cluster">
     <div class="counts">
@@ -156,13 +191,22 @@ body {
 <div id="aimHud"></div>
 <div id="toast" aria-live="polite"></div>
 <div id="turn"><span id="turnHint">drag the ground to turn and tilt</span></div>
-<div id="ver">v6</div>
-<div id="over"><div class="card"><h1>Gone to seed</h1><p id="overText"></p><button id="again">Grow a new tree</button></div></div>
+<div id="ver">v7</div>
+<div id="over"><div class="card"><h1>The tree falls dormant</h1><p id="overText"></p><button id="again">Grow a new tree</button></div></div>
+<div id="shop" aria-label="The travelling salesman">
+  <div class="shop-inner">
+    <header id="cart"><h2>The travelling salesman</h2><p id="payout"></p><p id="wallet"></p></header>
+    <div id="shelf"></div>
+    <div class="shop-row"><button id="reroll"></button><button id="nextSeason">Next season</button></div>
+    <div class="tools-head">Your tools <span>(drag one onto the salesman to sell it for half)</span></div>
+    <div id="toolSlots"></div>
+  </div>
+</div>
 
 <div id="start">
   <div class="card">
     <h1>Orchard</h1>
-    <p>Each cut plays a hand from the fruit it brings down. The tree grows after every move, and blossoms show your next draw. Pay rent with 6 cuts and 5 discards.</p>
+    <p>Each cut plays a hand from the fruit it brings down. The tree grows after every move, and blossoms show your next draw. Meet the spirit's offering with 6 cuts and 5 discards.</p>
     <ul>
       <li><b>Drag</b> on the tree to aim, <b>flick</b> to cut</li>
       <li>Lift without flicking to cancel</li>
@@ -286,37 +330,100 @@ const withOutline = (mesh) => { const o = new THREE.Mesh(mesh.geometry, OUTLINE)
 
 /* ---------- fruit varieties: one blossom, one fruit ---------- */
 const TYPES = {
-  glowpear:    { color: 0x5b9ff0, emissive: 0x0f3477, petal: '#d5ebff', heart: '#7fb2ff', r: 0.2,  mass: 2.4, value: 8, kin: 2,    voice: 'bell',    weight: 1.5, shape: [0.86, 1.18, 0.86] },
-  sunapple:    { color: 0xf26b3e, emissive: 0x3a1206, petal: '#fff3ea', heart: '#ffb08a', r: 0.16, mass: 1.2, value: 4, kin: 1,    voice: 'piano',   weight: 4,   shape: [1, 0.92, 1] },
-  embercherry: { color: 0xe02a42, emissive: 0x6a0812, petal: '#ff8a76', heart: '#ffd27a', r: 0.1,  mass: 0.6, value: 2, kin: 0.5,  voice: 'kalimba', weight: 3,   shape: [1, 1, 1] },
-  bellberry:   { color: 0xff80b4, emissive: 0x4a0f2a, petal: '#ffb3d2', heart: '#ff6fa8', r: 0.085, mass: 0.4, value: 1, kin: 0.25, voice: 'celesta', weight: 5,   shape: [1, 1, 1] },
+  glowpear:    { name: 'Glowpear',    color: 0x5b9ff0, emissive: 0x0f3477, petal: '#cfe6ff', heart: '#7fb2ff', r: 0.2,  mass: 2.4, value: 8, kin: 2,    voice: 'bell',    weight: 1.5, shape: [0.86, 1.18, 0.86], flower: 'bell' },
+  sunapple:    { name: 'Sunapple',    color: 0xf26b3e, emissive: 0x3a1206, petal: '#fff6ee', heart: '#ffb08a', r: 0.16, mass: 1.2, value: 4, kin: 1,    voice: 'piano',   weight: 4,   shape: [1, 0.92, 1],       flower: 'round5' },
+  embercherry: { name: 'Embercherry', color: 0xe02a42, emissive: 0x6a0812, petal: '#ff6f5e', heart: '#ffd27a', r: 0.1,  mass: 0.6, value: 2, kin: 0.5,  voice: 'kalimba', weight: 3,   shape: [1, 1, 1],          flower: 'pointed5' },
+  bellberry:   { name: 'Bellberry',   color: 0xff80b4, emissive: 0x4a0f2a, petal: '#ffa6cc', heart: '#ff5f9e', r: 0.085, mass: 0.4, value: 1, kin: 0.25, voice: 'celesta', weight: 5,   shape: [1, 1, 1],          flower: 'small4' },
+  starfruit:   { name: 'Starfruit',   color: 0xffd34d, emissive: 0x6a4a00, petal: '#ffe27a', heart: '#fff6cf', r: 0.14, mass: 1.0, value: 3, kin: 1,    voice: 'chime',   weight: 1.5, shape: [1, 1, 1],          flower: 'star', wild: true },
 };
-const POUCH = Object.keys(TYPES);
-function flowerTex(petal, heart) {
-  const s = 96, c = document.createElement('canvas'); c.width = c.height = s;
-  const g = c.getContext('2d'); g.translate(s / 2, s / 2);
-  for (let i = 0; i < 5; i++) {
-    g.save(); g.rotate(i * Math.PI * 2 / 5);
-    g.fillStyle = petal; g.strokeStyle = '#2a1d34'; g.lineWidth = 3;
-    g.beginPath(); g.ellipse(0, -20, 13, 20, 0, 0, Math.PI * 2); g.fill(); g.stroke(); g.restore();
+const BASE = ['glowpear', 'sunapple', 'embercherry', 'bellberry'];
+let pouch = [...BASE];          // the varieties that can grow; seeds add to it
+const tempWeight = {};          // Moonwater: temporary weight multipliers
+// distinct flower silhouettes: polar outlines per variety
+function flowerShapeGeo(kind, R) {
+  const pts = [], N = 80;
+  for (let i = 0; i < N; i++) {
+    const a = i / N * Math.PI * 2;
+    let r;
+    if (kind === 'round5') r = R * (0.45 + 0.55 * Math.pow(Math.abs(Math.cos(a * 2.5)), 0.6));
+    else if (kind === 'pointed5') r = R * (0.28 + 0.72 * Math.pow(Math.abs(Math.cos(a * 2.5)), 3));
+    else if (kind === 'small4') r = R * (0.4 + 0.6 * Math.pow(Math.abs(Math.cos(a * 2)), 0.7));
+    else r = R * (0.36 + 0.64 * Math.pow(Math.abs(Math.cos(a * 2.5)), 7));   // star
+    pts.push(new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r));
   }
-  g.fillStyle = heart; g.beginPath(); g.arc(0, 0, 9, 0, Math.PI * 2); g.fill();
-  return new THREE.CanvasTexture(c);
+  const g = new THREE.ShapeGeometry(new THREE.Shape(pts), 2);
+  // bend the petals into a shallow cup so the flower reads from any angle
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i), r2 = (x * x + y * y) / (R * R); pos.setZ(i, R * 1.15 * r2); }
+  g.computeVertexNormals();
+  return g;
 }
-for (const k of POUCH) {
+// solid flower forms with distinct side-on silhouettes, so they read from any angle as the tree turns
+function latheGeo(profile, seg = 14) { return new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), seg); }
+function flowerGeoFor(T) {
+  if (T.flower === 'bell') {          // Glowpear: a bell hanging down
+    const g = latheGeo([[0.012, 0], [0.03, -0.02], [0.045, -0.06], [0.07, -0.1], [0.078, -0.105]]); return g;
+  }
+  if (T.flower === 'round5') {        // Sunapple: an open tulip cup
+    return latheGeo([[0.0, 0], [0.03, 0.008], [0.065, 0.045], [0.085, 0.09], [0.08, 0.115]]);
+  }
+  if (T.flower === 'pointed5') {      // Embercherry: a crown with five pointed petals
+    const g = latheGeo([[0.0, 0], [0.025, 0.01], [0.05, 0.04], [0.065, 0.075], [0.07, 0.1]], 40);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), tip = Math.pow(Math.abs(Math.cos(a * 2.5)), 6);
+      if (y > 0.05) p.setY(i, y + (y - 0.05) * 1.4 * tip - (y - 0.05) * 0.6 * (1 - tip));
+    }
+    g.computeVertexNormals(); return g;
+  }
+  if (T.flower === 'small4') {        // Bellberry: a round puffball
+    const g = new THREE.IcosahedronGeometry(0.055, 1); g.scale(1, 0.85, 1); g.translate(0, 0.04, 0); return g;
+  }
+  // Starfruit: a thick gold star
+  const pts = []; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + Math.PI / 2, r = i % 2 ? 0.035 : 0.085; pts.push(new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r)); }
+  const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: 0.03, bevelEnabled: false }); g.translate(0, 0.07, -0.015); return g;
+}
+const HEART_GEO = new THREE.SphereGeometry(1, 8, 6);
+const GOLD = new THREE.Color(0xffd34d);
+const GOLD_FLOWER = toon({ color: 0xffd76a, emissive: 0x4a3300, side: THREE.DoubleSide });
+const GOLD_HEART = toon({ color: 0xfff0a8, emissive: 0x4a3300 });
+for (const k in TYPES) {
   const T = TYPES[k];
   T.key = k;
   T.mat = toon({ color: T.color, emissive: T.emissive });
-  T.geo = new THREE.SphereGeometry(T.r, 18, 14);
-  T.tex = flowerTex(T.petal, T.heart);
+  T.gildMat = toon({ color: new THREE.Color(T.color).lerp(GOLD, 0.55), emissive: 0x6a4a00 });
+  T.geo = k === 'starfruit' ? new THREE.IcosahedronGeometry(T.r, 0) : new THREE.SphereGeometry(T.r, 18, 14);
   T.petalMat = toon({ color: new THREE.Color(T.heart).lerp(new THREE.Color(T.petal), 0.4), side: THREE.DoubleSide });
   T.hiMat = toon({ color: T.color, emissive: new THREE.Color(T.petal), emissiveIntensity: 0.5 });
+  T.flowerGeo = flowerGeoFor(T); T.flowerGeo.scale(1.4, 1.4, 1.4);   // a little larger than life so the next draw reads at phone size
+  T.flowerMat = toon({ color: T.petal, side: THREE.DoubleSide });
+  T.heartMat = toon({ color: T.heart });
 }
 const WASTE_MAT = toon({ color: 0x8a8398, emissive: 0x1a1626 });
 const STEM_GEO = new THREE.CylinderGeometry(0.008, 0.012, 1, 5);
 STEM_GEO.translate(0, 0.5, 0);
 const STEM_MAT = toon({ color: 0x5b4636 });
+const NB_LEAF_GEO = new THREE.PlaneGeometry(0.05, 0.08); NB_LEAF_GEO.translate(0, 0.04, 0);
 const BUD_TEX = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(236,255,190,1)'); gr.addColorStop(0.35, 'rgba(190,240,140,.75)'); gr.addColorStop(1, 'rgba(190,240,140,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+// a small 3D flower sitting on the branch where the fruit's stem will attach, facing outward
+function makeFlower(type, mods, attach) {
+  const g = new THREE.Group();
+  const mat = mods.gilded ? GOLD_FLOWER : type.flowerMat;
+  const body = withOutline(new THREE.Mesh(type.flowerGeo, mat));
+  g.add(body);
+  if (type.flower === 'round5' || type.flower === 'pointed5') {
+    const heart = new THREE.Mesh(HEART_GEO, mods.gilded ? GOLD_HEART : type.heartMat); heart.scale.setScalar(0.02); heart.position.y = 0.03; g.add(heart);
+  }
+  if (mods.twin) { const b2 = new THREE.Mesh(type.flowerGeo, mat); b2.position.set(0.07, -0.015, 0); b2.scale.setScalar(0.8); g.add(b2); }
+  if (mods.neighbourly) { const leaf = new THREE.Mesh(NB_LEAF_GEO, LEAF_MATS[1]); leaf.position.set(-0.04, 0, 0); leaf.rotation.z = 0.9; g.add(leaf); }
+  const out = new V3(attach.x, 0, attach.z); if (out.lengthSq() < 1e-4) out.set(1, 0, 0); out.normalize();
+  // lean slightly outward from the trunk; the star turns to face outward
+  if (type.flower === 'star') g.quaternion.setFromUnitVectors(new V3(0, 0, 1), out);
+  else g.quaternion.setFromUnitVectors(UP, new V3(out.x * 0.3, 1, out.z * 0.3).normalize());
+  g.position.copy(attach);
+  if (type.flower !== 'bell') g.position.y -= 0.08;   // sits just under the branch, where the stem will be
+  return g;
+}
 
 /* ---------- world ---------- */
 const world = new THREE.Group(); scene.add(world);   // rotates with the turn gesture
@@ -479,63 +586,103 @@ function genTree(seed) {
 }
 
 /* ---------- growth: blossoms foretell fruit ---------- */
+const UPGRADES = ['gilded', 'twin', 'neighbourly'];
+const upgradeChance = {};   // upgradeChance[variety][upgrade]: 0..1, +0.25 per purchase
+function rollMods(k) {
+  const m = {}, c = upgradeChance[k] || {};
+  for (const u of UPGRADES) if (c[u] && growRand() < c[u]) m[u] = true;
+  return m;
+}
 function pickType() {
-  let total = 0; for (const k of POUCH) total += TYPES[k].weight;
+  const w = k => TYPES[k].weight * (tempWeight[k] || 1);
+  let total = 0; for (const k of pouch) total += w(k);
   let x = growRand() * total;
-  for (const k of POUCH) { x -= TYPES[k].weight; if (x <= 0) return TYPES[k]; }
+  for (const k of pouch) { x -= w(k); if (x <= 0) return TYPES[k]; }
   return TYPES.sunapple;
 }
 const stemLenOf = type => 0.1 + type.r * 0.6;
-const fruitCenter = (type, attach) => attach.clone().add(new V3(0, -(stemLenOf(type) + type.r * 0.8), 0));
-// a fruit needs room: clear of all wood and other fruit at full size
-function hasClearance(center, r) {
+const hangLen = type => stemLenOf(type) + type.r * 0.8;
+const fruitCenter = (type, attach) => attach.clone().add(new V3(0, -hangLen(type), 0));
+// fruit must never grow through wood; it may touch other fruit
+function clearOfWood(center, r) {
   if (center.y - r < 0.6) return false;
   const cp = new V3();
   for (const s of segs) { const t = closestOnSeg(center, s.a, s.b, cp); if (center.distanceTo(cp) < r + s.radiusAt(t) + 0.02) return false; }
-  for (const f of hanging) if (f.pos.distanceTo(center) < r + f.type.r + 0.05) return false;
-  for (const b of blossoms) if (b.center.distanceTo(center) < r + b.type.r + 0.05) return false;
   return true;
 }
-// place one blossom on a segment with spare capacity (optionally limited to a twig)
-function spawnBlossom(within, ripeNow) {
-  const cands = (within || segs).filter(s => s.depth >= 2 && s.load() < s.cap && segs.includes(s));
-  if (!cands.length) return false;
-  for (let tries = 0; tries < 16; tries++) {
-    const seg = cands[Math.floor(growRand() * cands.length)];
-    const t = 0.4 + growRand() * 0.55;
+const twigLoad = tw => tw.reduce((n, s) => n + s.fruits.length + s.blooms.length, 0);
+function openTwigs(only) {
+  const list = only ? [only] : twigRoots().map(chainFrom);
+  return list.filter(tw => tw.length && tw.every(s => segs.includes(s)) && twigLoad(tw) < twigCap(tw));
+}
+// organic placement: anywhere along a twig with room, fruit may cluster
+function spawnBlossom(onlyTwig, ripeNow) {
+  const open = openTwigs(onlyTwig);
+  if (!open.length) return false;
+  for (let tries = 0; tries < 24; tries++) {
+    const tw = open[Math.floor(growRand() * open.length)];
+    const total = tw.reduce((n, s) => n + s.a.distanceTo(s.b), 0);
+    let x = growRand() * total, seg = tw[tw.length - 1];
+    for (const s of tw) { const L = s.a.distanceTo(s.b); if (x <= L) { seg = s; break; } x -= L; }
+    const t = clamp(x / Math.max(0.01, seg.a.distanceTo(seg.b)), 0.12, 0.95);
     const A = seg.a.clone().lerp(seg.b, t);
+    if (hanging.some(o => o.attach.distanceTo(A) < 0.05) || blossoms.some(o => o.attach.distanceTo(A) < 0.05)) continue;
     const type = pickType();
-    const center = fruitCenter(type, A);
-    if (!hasClearance(center, type.r)) continue;
-    if (ripeNow) { makeFruit(type, seg, t, A, 1); return true; }
-    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: type.tex, transparent: true, depthWrite: false }));
-    spr.position.copy(center); spr.scale.setScalar(0.001); tree.add(spr);
-    const b = { type, seg, t, attach: A, center, spr, age: 0, pop: 0 };
+    if (!clearOfWood(fruitCenter(type, A), type.r)) continue;
+    const mods = rollMods(type.key);
+    if (ripeNow) { openFruit(type, seg, t, A, mods, 1); return true; }
+    const flower = makeFlower(type, mods, A); flower.scale.setScalar(0.001); tree.add(flower);
+    const b = { type, seg, t, attach: A, center: fruitCenter(type, A), flower, mods, pop: 0 };
     seg.blooms.push(b); blossoms.push(b);
     return true;
   }
   return false;
 }
+// a blossom opens into fruit; a twin opens into two if the twig has room
+function openFruit(type, seg, t, A, mods, vis) {
+  const f = makeFruit(type, seg, t, A, mods);
+  const all = [f];
+  const tw = twigOf(seg);
+  if (mods.twin && twigLoad(tw) < twigCap(tw)) all.push(makeFruit(type, seg, Math.min(0.97, t + 0.05), A.clone().add(new V3(0.035, 0, 0.035)), { ...mods, twin: false }));
+  if (vis < 1) for (const x of all) { x.vis = vis; x.group.scale.setScalar(vis); }
+  return f;
+}
 function removeBlossom(b, petals) {
-  tree.remove(b.spr);
+  tree.remove(b.flower);
   const i = blossoms.indexOf(b); if (i >= 0) blossoms.splice(i, 1);
   const j = b.seg.blooms.indexOf(b); if (j >= 0) b.seg.blooms.splice(j, 1);
-  if (petals) emitLeaves(b.center, 3, b.type.petalMat);
+  if (petals) emitLeaves(b.attach, 3, b.type.petalMat);
 }
-function makeFruit(type, seg, t, attach, grow) {
+function makeFruit(type, seg, t, attach, mods = {}) {
   const group = new THREE.Group();
-  const body = withOutline(new THREE.Mesh(type.geo, type.mat));
+  const body = withOutline(new THREE.Mesh(type.geo, mods.gilded ? type.gildMat : type.mat));
   body.scale.set(...type.shape);
   const stem = new THREE.Mesh(STEM_GEO, STEM_MAT); stem.position.y = type.r * 0.8; stem.scale.y = stemLenOf(type);
   group.add(body, stem);
+  if (mods.neighbourly) { const leaf = new THREE.Mesh(NB_LEAF_GEO, LEAF_MATS[1]); leaf.position.set(0.01, type.r * 0.8 + stemLenOf(type) * 0.55, 0); leaf.rotation.z = -0.9; group.add(leaf); }
   const pos = fruitCenter(type, attach);
-  group.position.copy(pos); group.scale.setScalar(grow);
+  group.position.copy(pos);
   tree.add(group);
-  const f = { id: FID++, type, seg, t, group, body, pos, vel: new V3(), state: 'hang', grow, chain: null,
-              flash: 0, rest: 0, life: 0, sway: growRand() * 6.28 };
+  const f = { id: FID++, type, seg, t, attach: attach.clone(), group, body, baseMat: body.material, pos, vel: new V3(), state: 'hang', grow: 1,
+              chain: null, mods, flash: 0, rest: 0, life: 0 };
   body.userData.fruit = f;
   seg.fruits.push(f); hanging.push(f);
   return f;
+}
+// hanging fruit settle under their stems and push touching neighbours aside
+function relaxHanging(rdt) {
+  const hs = hanging, tmp = new V3();
+  for (const f of hs) { tmp.copy(f.attach); tmp.y -= hangLen(f.type); f.pos.lerp(tmp, Math.min(1, rdt * 3)); }
+  for (let it = 0; it < 2; it++) {
+    for (let i = 0; i < hs.length; i++) for (let j = i + 1; j < hs.length; j++) {
+      const a = hs[i], b = hs[j], rr = (a.type.r + b.type.r) * 0.95, d = a.pos.distanceTo(b.pos);
+      if (d >= rr) continue;
+      const n = d > 1e-5 ? b.pos.clone().sub(a.pos).multiplyScalar(1 / d) : new V3(1, 0, 0), push = (rr - d) / 2;
+      a.pos.addScaledVector(n, -push); b.pos.addScaledVector(n, push);
+    }
+    for (const f of hs) { const v = f.pos.clone().sub(f.attach); if (v.y > -0.03) v.y = -0.03; v.setLength(hangLen(f.type)); f.pos.copy(f.attach).add(v); }
+  }
+  for (const f of hs) { f.group.position.copy(f.pos); f.group.quaternion.setFromUnitVectors(UP, tmp.copy(f.attach).sub(f.pos).normalize()); }
 }
 
 /* ---------- live branch growth ---------- */
@@ -573,7 +720,7 @@ function updateGrowth(dt, time) {
   for (const b of buds) b.spr.scale.setScalar(0.22 + Math.sin(time * 4 + b.ph) * 0.04);
 }
 // ---------- breaths: the tree grows only when the player acts ----------
-const TUNE_GROWTH = { sap: 2, twigMax: 5, blossomsPerBreath: 99, seasonBreaths: 3 };   // blossoms refill all free room, like drawing back to hand size
+const TUNE_GROWTH = { twigMax: 5, seasonBreaths: 3 };
 function twigRoots() { return segs.filter(s => s.depth >= 2 && !(s.parent && s.parent.depth === s.depth && segs.includes(s.parent))); }
 function chainFrom(root) { const out = []; let x = root; while (x) { out.push(x); x = x.children.find(c => c.depth === root.depth && segs.includes(c)) || null; } return out; }
 const twigCap = tw => tw.reduce((n, s) => n + s.cap, 0);
@@ -596,14 +743,14 @@ function sideTwig(tw) {
 function regrowStump(s) {
   if (!segs.includes(s)) return;
   const d = s.b.clone().sub(s.a).normalize();
-  if (s.depth >= 2) { d.y += 0.2; d.normalize(); growSeg(s, s.b, d, 0.42, s.r1, Math.max(0.008, s.r1 * 0.85), s.depth, true); }
+  if (s.depth >= 2) { d.y += 0.2; d.normalize(); const n = pasteNow ? 3 : 1; let p = s; for (let i = 0; i < n && p; i++) p = growSeg(p, p.b, d, 0.42, p.r1, Math.max(0.008, p.r1 * 0.85), s.depth, i === n - 1); }   // pruning paste: full length
   else { const side = new V3(growRand() - .5, 0, growRand() - .5).normalize(); const nd = d.clone().multiplyScalar(0.6).addScaledVector(side, 0.6); nd.y += 0.3; nd.normalize(); growSeg(s, s.b, nd, 0.42, Math.max(0.014, s.r1 * 0.7), Math.max(0.01, s.r1 * 0.6), 2, true); }
 }
 function breathe(priority) {
   // 1. blossoms open into fruit: the draw arrives
   for (const b of [...blossoms]) {
     removeBlossom(b, true);
-    if (segs.includes(b.seg)) { const f = makeFruit(b.type, b.seg, b.t, b.attach, 1); f.vis = 0.15; f.group.scale.setScalar(0.15); }
+    if (segs.includes(b.seg)) openFruit(b.type, b.seg, b.t, b.attach, b.mods, 0.15);
   }
   // 2. stumps regrow for free
   for (const st of stumps) regrowStump(st);
@@ -611,11 +758,11 @@ function breathe(priority) {
   // 3. sap: a limited number of twigs grow one fruit longer; a full twig sprouts a side twig instead
   const tw = twigRoots().map(chainFrom).filter(t => t.length && t[t.length - 1].b.y < CROWN_MAX && t[t.length - 1].g >= 1);
   for (let i = tw.length - 1; i > 0; i--) { const j = Math.floor(growRand() * (i + 1)); [tw[i], tw[j]] = [tw[j], tw[i]]; }
-  for (const t of tw.slice(0, TUNE_GROWTH.sap)) { if (twigCap(t) >= TUNE_GROWTH.twigMax) sideTwig(t); else extendTwig(t); }
-  // 4. new blossoms fill free room (a discarded fruit's twig first): the preview of the next draw
+  for (const t of tw.slice(0, sap)) { if (twigCap(t) >= TUNE_GROWTH.twigMax) sideTwig(t); else extendTwig(t); }
+  // 4. sap also sets the draw: that many new blossoms (a discarded fruit's twig first)
   let n = 0;
   if (priority) { const live = priority.filter(x => segs.includes(x)); if (live.length && spawnBlossom(live, false)) n++; }
-  while (n < TUNE_GROWTH.blossomsPerBreath && spawnBlossom(null, false)) n++;
+  while (n < sap && spawnBlossom(null, false)) n++;
 }
 /* ---------- audio: chimes and piano in a pentatonic key ---------- */
 let AC = null, master, reverbIn, muted = false;
@@ -702,37 +849,82 @@ function leafChime() {
   voice('chime', SCALE[4 + Math.floor(fxRand() * 6)], 0.35);
 }
 
-/* ---------- hands and scoring ---------- */
+/* ---------- hands, items and scoring ---------- */
 // Every number here is a tuning value that items will change later.
 const TUNE = {
-  hands: { 'Single': 1, 'Pair': 2, 'Trio': 3, 'Two pair': 4, 'Medley': 5, 'Bushel': 6, 'Branchful': 8 },
-  waste: 0.5, mismatch: 0.5, unripe: 0.25, prunes: 6, discards: 5,
+  hands: { 'Single': 1, 'Pair': 2, 'Trio': 3, 'Two pair': 3, 'Medley': 4, 'Bushel': 6, 'Branchful': 8 },
+  waste: 0.5, mismatch: 0.5, prunes: 6, discards: 5, offering0: 40, offeringGrowth: 1.4, toolSlots: 5,
 };
-let coins = 0, rent = 40, season = 0, prunesLeft = TUNE.prunes, discardsLeft = TUNE.discards;
-const fruitValue = f => f.type.value * (f.grow >= 0.99 ? 1 : TUNE.unripe);
+let harvest = 0, coins = 0, season = 1, offering = TUNE.offering0, prunesLeft = TUNE.prunes, discardsLeft = TUNE.discards;
+let sap = 3, firstCut = true, heartwood = 0, rainNext = 0, pasteNow = false, pasteNext = false, moonLeft = 0, tools = [];
+const has = k => tools.includes(k);
+const offeringFor = s => Math.round(TUNE.offering0 * Math.pow(TUNE.offeringGrowth, s - 1));
+
+// a fruit's value; neighbourly fruit count same fruit beside them on the twig
+function twigOrder(seg) {
+  const out = []; twigOf(seg).forEach((s, si) => s.fruits.forEach(f => out.push({ f, k: si + f.t })));
+  return out.sort((a, b) => a.k - b.k).map(o => o.f);
+}
+function fruitValue(f) {
+  if (f.cutValue !== undefined) return f.cutValue;
+  let v = f.type.value;
+  if (f.mods && f.mods.gilded) v += 3;
+  if (f.mods && f.mods.neighbourly && f.seg && segs.includes(f.seg)) {
+    const o = twigOrder(f.seg), i = o.indexOf(f);
+    if (i > 0 && o[i - 1].type === f.type) v++;
+    if (i >= 0 && i < o.length - 1 && o[i + 1].type === f.type) v++;
+  }
+  return v;
+}
+// items that add to the multiplier, and items that multiply it
+function itemEffects(name, hand, ctx) {
+  let add = 0, x = 1;
+  const kinds = new Set(hand.map(f => f.type.key));
+  if (has('beehive')) add += kinds.size - 1;
+  if (has('oldgrowth')) add += 0.3 * twigRoots().map(chainFrom).filter(t => twigCap(t) >= 4).length;
+  if (has('heartwood')) add += heartwood;
+  if (has('rainbow') && name === 'Medley') x *= 2.5;
+  if (has('pearlantern') && hand.every(f => f.type.key === 'glowpear')) x *= 2.5;
+  if (has('berrybasket') && hand.every(f => f.type.key === 'bellberry')) x *= 3;
+  if (has('lonely') && name === 'Single') x *= 3;
+  if (ctx.cut) {
+    if (has('bonsaiwire') && twigRoots().length <= 7) x *= 2;
+    if (has('sparse') && ctx.after <= 6) x *= 2;
+    if (has('longreach') && ctx.twigLen >= 5) x *= 1.5;
+    if (has('firstlight') && ctx.first) x *= 2;
+  }
+  return { add, x };
+}
 // The best hand of up to 5 fruit from everything a cut brings down; the rest is wasted.
-function evaluateHand(fruits) {
+function evaluateHand(fruits, ctx = { cut: false }) {
   if (!fruits.length) return null;
-  const by = {}; for (const f of fruits) (by[f.type.key] = by[f.type.key] || []).push(f);
-  for (const k in by) by[k].sort((a, b) => fruitValue(b) - fruitValue(a));
-  const groups = Object.values(by).sort((a, b) => b.length - a.length || fruitValue(b[0]) - fruitValue(a[0]));
-  const byValue = Object.values(by).sort((a, b) => fruitValue(b[0]) - fruitValue(a[0]));
+  const val = fruitValue;
+  const wild = fruits.filter(f => f.type.wild).sort((a, b) => val(b) - val(a));
+  const by = {}; for (const f of fruits) if (!f.type.wild) (by[f.type.key] = by[f.type.key] || []).push(f);
+  for (const k in by) by[k].sort((a, b) => val(b) - val(a));
+  const groups = Object.values(by).sort((a, b) => b.length - a.length || val(b[0]) - val(a[0]));
+  const g0 = groups[0] || [], g1 = groups[1] || [];
+  const big = [...g0, ...wild];                      // wild Starfruit joins the biggest group
   const cands = [];
-  const kinds = n => byValue.filter(g => g.length >= n);
-  if (kinds(5).length) cands.push(['Branchful', kinds(5)[0].slice(0, 5)]);
-  if (kinds(4).length) cands.push(['Bushel', kinds(4)[0].slice(0, 4)]);
-  if (POUCH.every(k => by[k])) cands.push(['Medley', POUCH.map(k => by[k][0])]);
-  if (kinds(2).length >= 2) cands.push(['Two pair', [...kinds(2)[0].slice(0, 2), ...kinds(2)[1].slice(0, 2)]]);
-  if (kinds(3).length) cands.push(['Trio', kinds(3)[0].slice(0, 3)]);
-  if (kinds(2).length) cands.push(['Pair', kinds(2)[0].slice(0, 2)]);
-  cands.push(['Single', [[...fruits].sort((a, b) => fruitValue(b) - fruitValue(a))[0]]]);
+  if (big.length >= 5) cands.push(['Branchful', big.slice(0, 5)]);
+  if (big.length >= 4) cands.push(['Bushel', big.slice(0, 4)]);
+  const missing = BASE.filter(k => !by[k]);
+  if (missing.length <= wild.length) cands.push(['Medley', [...BASE.filter(k => by[k]).map(k => by[k][0]), ...wild.slice(0, missing.length)]]);
+  if (g0.length >= 2 && g1.length >= 2) cands.push(['Two pair', [...g0.slice(0, 2), ...g1.slice(0, 2)]]);
+  else if (g0.length >= 2 && g1.length === 1 && wild.length) cands.push(['Two pair', [...g0.slice(0, 2), g1[0], wild[0]]]);
+  if (big.length >= 3) cands.push(['Trio', big.slice(0, 3)]);
+  const pairs = groups.filter(g => g.length >= 2).sort((a, b) => val(b[0]) - val(a[0]));
+  if (pairs.length) cands.push(['Pair', pairs[0].slice(0, 2)]);
+  if (big.length >= 2) cands.push(['Pair', big.slice(0, 2)]);
+  cands.push(['Single', [[...fruits].sort((a, b) => val(b) - val(a))[0]]]);
   let best = null;
   for (const [name, hand] of cands) {
     const wasted = fruits.length - hand.length;
-    const mult = Math.max(1, TUNE.hands[name] - TUNE.waste * wasted);
-    const value = hand.reduce((s, f) => s + fruitValue(f), 0);
-    const score = value * mult;
-    if (!best || score > best.score) best = { name, hand, wasted, mult, value, score };
+    const fx = itemEffects(name, hand, ctx);
+    const mult = Math.max(1, TUNE.hands[name] + fx.add - TUNE.waste * wasted);
+    const value = hand.reduce((s, f) => s + val(f), 0);
+    const score = value * mult * fx.x;
+    if (!best || score > best.score) best = { name, hand, wasted, mult, xmult: fx.x, value, score };
   }
   const inHand = new Set(best.hand);
   best.wastedFruit = fruits.filter(f => !inHand.has(f));
@@ -742,13 +934,13 @@ function evaluateHand(fruits) {
 const chains = new Set(), chainLog = [];
 let liveChain = null, chainHudTimer = null;
 function newChain(h) {
-  const c = { step: 0, members: new Set(), bodies: 0, name: h.name, mult: h.mult, base: h.mult, hand: new Set(h.hand), handValue: 0, done: false, knocked: false };
+  const c = { step: 0, members: new Set(), bodies: 0, name: h.name, mult: h.mult, xmult: h.xmult || 1, base: h.mult, hand: new Set(h.hand), handValue: 0, done: false, knocked: false };
   for (const f of h.hand) f.inHand = true;
   for (const f of h.wastedFruit || []) f.wasted = true;
   chains.add(c); liveChain = c; return c;
 }
 const fmt = n => (Math.round(n * 10) / 10).toString();
-const chainTotal = c => c.handValue * c.mult;
+const chainTotal = c => c.handValue * c.mult * c.xmult;
 // a knock: a falling fruit frees a ripe fruit; kin adds, a mismatch subtracts
 function knockBonus(c, knocker, knocked) {
   if (!c || c.done || !knocker) return;
@@ -766,16 +958,14 @@ function landFruit(f) {
   if (f.inHand) {
     const v = fruitValue(f);
     emitMotes(f.pos, f.kin ? f.type.heart : f.type.petal, Math.min(30, 4 + Math.round(v * 2)));
-    if (c && !c.done) { c.handValue += v; c.step++; chainNote(f, c); updateChainHud(c); } else addCoins(v);
-  } else {
-    emitMotes(f.pos, '#8f88a0', 2);
-  }
+    if (c && !c.done) { c.handValue += v; c.step++; chainNote(f, c); updateChainHud(c); }
+  } else emitMotes(f.pos, '#8f88a0', 2);
 }
 function resolveChain(c) {
   c.done = true;
   const total = Math.round(chainTotal(c) * 10) / 10;
-  chainLog.push({ name: c.name, base: c.base, mult: c.mult, value: c.handValue, total });
-  if (total > 0) { addCoins(total); toast(c.name, '+' + fmt(total), total >= 40); }
+  chainLog.push({ name: c.name, mult: c.mult, xmult: c.xmult, value: c.handValue, total });
+  if (total > 0) { harvest += total; toast(c.name, '+' + fmt(total), total >= 40); }
   if (c.name !== 'Single' && AC && !muted) { const ch = CHORDS[chordIdx]; voice('bell', ch.pad[0] + 12, 0.55); voice('bell', ch.pad[2] + 12, 0.4); }
   if (liveChain === c) updateChainHud(c, true);
   afterPlay(c);
@@ -783,7 +973,7 @@ function resolveChain(c) {
 function updateChainHud(c, final) {
   if (c !== liveChain) return;
   const el = document.getElementById('chainHud');
-  document.getElementById('chainMult').textContent = `${c.name} ×${fmt(c.mult)}`;
+  document.getElementById('chainMult').textContent = `${c.name} ×${fmt(c.mult * c.xmult)}`;
   document.getElementById('chainSum').textContent = fmt(chainTotal(c));
   el.classList.add('on');
   clearTimeout(chainHudTimer);
@@ -794,35 +984,178 @@ function toast(title, amount, big) {
   el.innerHTML = (title ? `<span class="hand">${title}</span>` : '') + `<span class="amt">${amount}</span>`;
   el.classList.remove('show', 'big'); void el.offsetWidth; el.classList.add('show'); if (big) el.classList.add('big');
 }
-function addCoins(n) { coins += n; updateHud(); }
-// after every play: grow, then check the season (a Balatro blind)
+// after every play: grow, then check the spirit's offering (a Balatro blind)
 function afterPlay(c) {
   breathe(c && c.priority);
   if (!hanging.length && blossoms.length) breathe(null);   // never leave the tree with nothing to play
-  if (chains.size) return;
-  if (coins >= rent) { coins -= rent; payRent(); }
-  else if (prunesLeft <= 0) gameOver();
   updateHud();
+  if (chains.size) return;
+  if (harvest >= offering) seasonWon();
+  else if (prunesLeft <= 0) gameOver();
 }
 function gameOver() {
-  document.getElementById('overText').textContent = `You paid rent for ${season} season${season === 1 ? '' : 's'}.`;
+  document.getElementById('overText').textContent = `The spirit's offering went unmet in season ${season}.`;
   document.getElementById('over').classList.add('on');
 }
-function payRent() {
-  season++; rent = Math.round(rent * 1.5); prunesLeft = TUNE.prunes; discardsLeft = TUNE.discards;
-  toast('Rent paid', `Season ${season + 1} \u00b7 rent ${rent}`, true);
-  for (let i = 0; i < TUNE_GROWTH.seasonBreaths; i++) breathe(null);   // the tree grows between seasons
+function seasonWon() {
+  const base = season % 4 === 0 ? 5 : 3, interest = Math.min(5, Math.floor(coins / 5)), unused = prunesLeft;
+  coins += base + unused + interest;
   const jar = document.getElementById('jar'); jar.classList.remove('paid'); void jar.offsetWidth; jar.classList.add('paid');
   if (AC && !muted) { const ch = CHORDS[chordIdx]; ch.arp.slice(0, 4).forEach((m, i) => voice('bell', m + 12, 0.5, AC.currentTime + i * 0.09)); }
+  updateHud();
+  setTimeout(() => openShop({ base, unused, interest }), 900);
+}
+function startSeason() {
+  season++; offering = offeringFor(season); harvest = 0; firstCut = true;
+  prunesLeft = TUNE.prunes; discardsLeft = TUNE.discards + rainNext; rainNext = 0;
+  pasteNow = pasteNext; pasteNext = false;
+  if (moonLeft > 0 && --moonLeft === 0) for (const k in tempWeight) delete tempWeight[k];
+  for (let i = 0; i < TUNE_GROWTH.seasonBreaths; i++) breathe(null);   // the tree grows between seasons
+  toast(`Season ${season}`, `The spirit asks for ${offering}`, true);
+  updateHud();
 }
 function updateHud() {
-  document.getElementById('coinText').textContent = `${fmt(coins)} / ${rent}`;
-  const frac = clamp(coins / rent, 0, 1), fill = document.getElementById('jarFill');
+  document.getElementById('coinText').textContent = `${fmt(harvest)} / ${offering}`;
+  document.getElementById('coinsHud').textContent = `${coins} coin${coins === 1 ? '' : 's'}`;
+  const frac = clamp(harvest / offering, 0, 1), fill = document.getElementById('jarFill');
   fill.setAttribute('y', String(36 - 30 * frac)); fill.setAttribute('height', String(30 * frac));
   document.getElementById('notches').innerHTML = Array.from({ length: TUNE.prunes }, (_, i) => `<i class="${i < prunesLeft ? '' : 'used'}"></i>`).join('');
-  document.getElementById('pips').innerHTML = Array.from({ length: TUNE.discards }, (_, i) => `<i class="${i < discardsLeft ? '' : 'used'}"></i>`).join('');
-  document.getElementById('seasons').innerHTML = Array.from({ length: Math.max(4, season + 1) }, (_, i) => `<i class="${i < season ? 'on' : ''}"></i>`).join('');
+  document.getElementById('pips').innerHTML = Array.from({ length: Math.max(TUNE.discards, discardsLeft) }, (_, i) => `<i class="${i < discardsLeft ? '' : 'used'}"></i>`).join('');
+  document.getElementById('seasons').innerHTML = Array.from({ length: Math.max(4, season) }, (_, i) => `<i class="${i < season - 1 ? 'on' : ''}"></i>`).join('');
 }
+
+/* ---------- the travelling salesman's cart ---------- */
+const ITEMS = {
+  fertiliser:   { name: 'Fertiliser sack', kind: 'tool', rarity: 'uncommon', price: 6, text: '+1 sap: one more twig grows and one more blossom appears each breath' },
+  oldgrowth:    { name: 'Old growth', kind: 'tool', rarity: 'common', price: 5, text: '+0.3 mult for each twig 4 or more fruit long' },
+  heartwood:    { name: 'Heartwood', kind: 'tool', rarity: 'rare', price: 7, text: 'Gains +0.5 mult for the rest of the run each time you play a Bushel or Branchful' },
+  beehive:      { name: 'Beehive', kind: 'tool', rarity: 'common', price: 5, text: '+1 mult per different variety in the hand beyond the first' },
+  rainbow:      { name: 'Rainbow charm', kind: 'tool', rarity: 'uncommon', price: 6, text: 'Medley ×2.5' },
+  pearlantern:  { name: 'Pear lantern', kind: 'tool', rarity: 'rare', price: 7, text: '×2.5 if every fruit in the hand is a Glowpear' },
+  berrybasket:  { name: 'Berry basket', kind: 'tool', rarity: 'rare', price: 7, text: '×3 if every fruit in the hand is a Bellberry' },
+  bonsaiwire:   { name: 'Bonsai wire', kind: 'tool', rarity: 'uncommon', price: 6, text: '×2 while the tree has 7 or fewer twigs' },
+  sparse:       { name: 'Sparse canopy', kind: 'tool', rarity: 'common', price: 5, text: '×2 if 6 or fewer fruit remain on the tree after the cut' },
+  longreach:    { name: 'Long reach', kind: 'tool', rarity: 'common', price: 5, text: '×1.5 when the cut twig was 5 or more fruit long' },
+  lonely:       { name: 'Lonely', kind: 'tool', rarity: 'common', price: 5, text: 'Singles, including picks, score ×3' },
+  firstlight:   { name: 'First light', kind: 'tool', rarity: 'common', price: 5, text: 'The first cut of each season scores ×2' },
+  starfruit:    { name: 'Starfruit seeds', kind: 'seed', rarity: 'uncommon', price: 5, text: 'Starfruit starts growing on the tree: wild, it counts as any variety' },
+  springtonic:  { name: 'Spring tonic', kind: 'tonic', price: 3, text: 'The tree grows 4 breaths right now' },
+  rain:         { name: 'Rain', kind: 'tonic', price: 3, text: '+2 discards next season' },
+  moonwater:    { name: 'Moonwater', kind: 'tonic', price: 3, variety: true, text: '{v} grows 3× as often for the next 2 seasons' },
+  pruningpaste: { name: 'Pruning paste', kind: 'tonic', price: 3, text: 'Next season, cut stumps regrow full length' },
+};
+const UPGRADE_INFO = {
+  gilded:      { name: 'Gilded', text: '+25% chance new {v} grow gilded: +3 value' },
+  twin:        { name: 'Twin', text: '+25% chance a {v} blossom opens as two fruit' },
+  neighbourly: { name: 'Neighbourly', text: '+25% chance new {v} grow neighbourly: +1 value per same fruit beside it' },
+};
+const RARITY_W = { common: 1, uncommon: 0.45, rare: 0.18 };
+const PACKET_PRICE = 4;
+const shopRand = mulberry32(4242);
+let shop = null;
+function rollShelfItem(taken) {
+  const r = shopRand();
+  let kind = r < 0.5 ? 'tool' : r < 0.75 ? 'seed' : 'tonic';
+  const poolFor = kd => Object.keys(ITEMS).filter(k => ITEMS[k].kind === kd && !taken.has(k) && !(kd === 'tool' && has(k)) && !(k === 'starfruit' && pouch.includes('starfruit')));
+  let pool = poolFor(kind);
+  if (!pool.length) pool = poolFor('tonic');
+  let tot = 0; for (const k of pool) tot += RARITY_W[ITEMS[k].rarity || 'common'];
+  let x = shopRand() * tot, pick = pool[0];
+  for (const k of pool) { x -= RARITY_W[ITEMS[k].rarity || 'common']; if (x <= 0) { pick = k; break; } }
+  taken.add(pick);
+  return { k: pick, v: ITEMS[pick].variety ? pouch[Math.floor(shopRand() * pouch.length)] : null, sold: false };
+}
+function rollShop() {
+  const taken = new Set();
+  shop.shelf = [rollShelfItem(taken), rollShelfItem(taken), rollShelfItem(taken)];
+  const opts = [];
+  while (opts.length < 3) {
+    const o = { u: UPGRADES[Math.floor(shopRand() * UPGRADES.length)], v: pouch[Math.floor(shopRand() * pouch.length)] };
+    if (!opts.some(p => p.u === o.u && p.v === o.v)) opts.push(o);
+  }
+  shop.packet = { opts, bought: false, chosen: false };
+}
+function openShop(payout) {
+  shop = { reroll: 2, payout };
+  rollShop();
+  renderShop();
+  document.getElementById('shop').classList.add('on');
+}
+function closeShop() { document.getElementById('shop').classList.remove('on'); shop = null; startSeason(); }
+const itemText = (k, v) => ITEMS[k].text.replace('{v}', v ? TYPES[v].name : '');
+function buyItem(i) {
+  const o = shop.shelf[i], it = ITEMS[o.k];
+  if (o.sold || coins < it.price || (it.kind === 'tool' && tools.length >= TUNE.toolSlots)) return;
+  coins -= it.price; o.sold = true;
+  if (it.kind === 'tool') { tools.push(o.k); if (o.k === 'fertiliser') sap++; }
+  else if (o.k === 'starfruit') pouch.push('starfruit');
+  else if (o.k === 'rain') rainNext += 2;
+  else if (o.k === 'moonwater') { tempWeight[o.v] = 3; moonLeft = 3; }
+  else if (o.k === 'springtonic') for (let n = 0; n < 4; n++) breathe(null);
+  else if (o.k === 'pruningpaste') pasteNext = true;
+  voice('chime', SCALE[6], 0.5);
+  updateHud(); renderShop();
+}
+function buyPacket() { if (shop.packet.bought || coins < PACKET_PRICE) return; coins -= PACKET_PRICE; shop.packet.bought = true; updateHud(); renderShop(); }
+function choosePacket(j) {
+  const o = shop.packet.opts[j]; if (!shop.packet.bought || shop.packet.chosen) return;
+  upgradeChance[o.v] = upgradeChance[o.v] || {};
+  upgradeChance[o.v][o.u] = Math.min(1, (upgradeChance[o.v][o.u] || 0) + 0.25);
+  shop.packet.chosen = true; voice('chime', SCALE[8], 0.5); renderShop();
+}
+function reroll() { if (coins < shop.reroll) return; coins -= shop.reroll; shop.reroll++; rollShop(); updateHud(); renderShop(); }
+function sellTool(k) {
+  const i = tools.indexOf(k); if (i < 0) return;
+  tools.splice(i, 1); coins += Math.floor(ITEMS[k].price / 2); if (k === 'fertiliser') sap = Math.max(1, sap - 1);
+  voice('kalimba', SCALE[3], 0.5); updateHud(); renderShop();
+}
+function renderShop() {
+  const p = shop.payout;
+  document.getElementById('payout').textContent = `Offering met. +${p.base} for the season, +${p.unused} for unused prunes, +${p.interest} interest.`;
+  document.getElementById('wallet').textContent = `${coins} coin${coins === 1 ? '' : 's'}`;
+  const card = (o, i) => {
+    const it = ITEMS[o.k], full = it.kind === 'tool' && tools.length >= TUNE.toolSlots;
+    const tag = it.kind === 'tool' ? `tool · ${it.rarity}` : it.kind;
+    return `<button class="item ${it.rarity || ''}" data-buy="${i}" ${o.sold || coins < it.price || full ? 'disabled' : ''}>
+      <span class="tag">${tag}</span><b>${it.name}${o.v ? ' · ' + TYPES[o.v].name : ''}</b><span class="txt">${itemText(o.k, o.v)}</span>
+      <span class="price">${o.sold ? 'Bought' : full ? 'Tool slots full' : it.price + ' coins'}</span></button>`;
+  };
+  let packet;
+  if (!shop.packet.bought) packet = `<button class="item packet" data-packet="1" ${coins < PACKET_PRICE ? 'disabled' : ''}><span class="tag">seed packet</span><b>Seed packet</b><span class="txt">Open it and choose 1 of 3 seed upgrades</span><span class="price">${PACKET_PRICE} coins</span></button>`;
+  else if (!shop.packet.chosen) packet = `<div class="item packet open"><span class="tag">choose one</span>${shop.packet.opts.map((o, j) => `<button class="pick" data-choose="${j}"><b>${UPGRADE_INFO[o.u].name} ${TYPES[o.v].name}</b><span class="txt">${UPGRADE_INFO[o.u].text.replace('{v}', TYPES[o.v].name + 's')}</span></button>`).join('')}</div>`;
+  else packet = `<div class="item packet"><span class="tag">seed packet</span><b>Planted</b><span class="txt">Future blossoms will show it.</span></div>`;
+  document.getElementById('shelf').innerHTML = shop.shelf.map(card).join('') + packet;
+  const rr = document.getElementById('reroll'); rr.textContent = `Reroll · ${shop.reroll} coins`; rr.disabled = coins < shop.reroll;
+  document.getElementById('toolSlots').innerHTML = Array.from({ length: TUNE.toolSlots }, (_, i) => tools[i]
+    ? `<div class="tool" data-tool="${tools[i]}"><b>${ITEMS[tools[i]].name}</b><span>${ITEMS[tools[i]].text}</span></div>` : `<div class="tool empty">empty</div>`).join('');
+}
+document.getElementById('shelf').addEventListener('click', e => {
+  const b = e.target.closest('[data-buy],[data-packet],[data-choose]'); if (!b || !shop) return;
+  if (b.dataset.buy !== undefined) buyItem(+b.dataset.buy);
+  else if (b.dataset.packet) buyPacket();
+  else if (b.dataset.choose !== undefined) choosePacket(+b.dataset.choose);
+});
+document.getElementById('reroll').addEventListener('click', () => shop && reroll());
+document.getElementById('nextSeason').addEventListener('click', () => shop && closeShop());
+// sell a tool by dragging it back onto the cart
+let dragTool = null;
+document.getElementById('toolSlots').addEventListener('pointerdown', e => {
+  const t = e.target.closest('[data-tool]'); if (!t) return;
+  e.preventDefault();
+  const ghost = t.cloneNode(true); ghost.classList.add('ghost'); document.body.appendChild(ghost);
+  dragTool = { k: t.dataset.tool, ghost, el: t };
+  t.classList.add('dragging');
+  moveGhost(e);
+});
+function moveGhost(e) { if (!dragTool) return; dragTool.ghost.style.left = e.clientX + 'px'; dragTool.ghost.style.top = e.clientY + 'px';
+  const over = document.getElementById('cart').getBoundingClientRect(); document.getElementById('cart').classList.toggle('sell', e.clientY < over.bottom && e.clientY > over.top); }
+window.addEventListener('pointermove', moveGhost);
+window.addEventListener('pointerup', e => {
+  if (!dragTool) return;
+  const over = document.getElementById('cart').getBoundingClientRect();
+  if (e.clientY < over.bottom && e.clientY > over.top) sellTool(dragTool.k);
+  dragTool.ghost.remove(); dragTool.el.classList.remove('dragging'); document.getElementById('cart').classList.remove('sell'); dragTool = null;
+});
 
 /* ---------- motes and falling leaves ---------- */
 const MOTES = 320;
@@ -869,6 +1202,7 @@ function fruitBeyond(s, t) {
   for (const x of subtreeOf(s)) for (const f of x.fruits) if (x !== s || f.t > t) out.push(f);
   return out;
 }
+const cutCtx = (s, fruits) => ({ cut: true, first: firstCut, after: hanging.length - fruits.length, twigLen: twigCap(twigOf(s)) });
 // aim: snap the blade tip to the nearest cuttable branch on screen
 function aimAt(tip, keep) {
   tree.updateMatrixWorld(true); camera.updateMatrixWorld();
@@ -879,28 +1213,30 @@ function aimAt(tip, keep) {
     toScreen(s.a, A); toScreen(s.b, B);
     const dx = B.x - A.x, dy = B.y - A.y, l2 = dx * dx + dy * dy || 1;
     const u = clamp(((tip.x - A.x) * dx + (tip.y - A.y) * dy) / l2, 0.06, 0.94);
-    const t = u;
-    if (s.radiusAt(t) > MAX_CUT_R) continue;
+    if (s.radiusAt(u) > MAX_CUT_R) continue;
     const px = A.x + dx * u, py = A.y + dy * u, d = Math.hypot(px - tip.x, py - tip.y);
     const z = A.z + (B.z - A.z) * u;
     const score = d + z * 4 - (keep && keep === s ? 10 : 0);   // nearer the camera wins ties; the current branch is sticky
-    if (d < 46 && (!best || score < best.score)) best = { s, t, x: px, y: py, dir: Math.atan2(dy, dx), score };
+    if (d < 46 && (!best || score < best.score)) best = { s, t: u, x: px, y: py, dir: Math.atan2(dy, dx), score };
   }
   if (!best) return null;
   best.fruits = fruitBeyond(best.s, best.t);
-  best.hand = evaluateHand(best.fruits);
+  best.hand = evaluateHand(best.fruits, cutCtx(best.s, best.fruits));
   best.segs = subtreeOf(best.s);
   return best;
 }
 
 function performCut(aim) {
   if (!aim || prunesLeft <= 0) return false;
-  prunesLeft--; updateHud();
-  const h = aim.hand || { name: 'Single', mult: 1, hand: [], wastedFruit: [] };
-  const chain = newChain(h);
+  // freeze values before the cut (neighbours change once fruit leaves the tree)
+  const h = aim.hand ? evaluateHand(aim.fruits, cutCtx(aim.s, aim.fruits)) : null;
+  for (const f of aim.fruits) f.cutValue = fruitValue(f);
+  prunesLeft--; firstCut = false; updateHud();
+  const chain = newChain(h || { name: 'Single', mult: 1, hand: [], wastedFruit: [] });
+  if (h && has('heartwood') && (h.name === 'Bushel' || h.name === 'Branchful')) heartwood += 0.5;
   cutAt(aim.s, aim.t, chain);
   voice('snip', SCALE[CHORDS[chordIdx].start + 4], 0.9);
-  if (aim.hand) toast(h.name, h.wasted ? `×${fmt(h.mult)} · ${h.wasted} wasted` : `×${fmt(h.mult)}`, false);
+  if (h) toast(h.name, `×${fmt(h.mult * h.xmult)}` + (h.wasted ? ` · ${h.wasted} wasted` : ''), false);
   updateChainHud(chain);
   return true;
 }
@@ -1080,14 +1416,12 @@ function flashMat(f) {
 }
 let leafAlpha = 1;
 function frameUpdate(dt, rdt, time) {
-  for (const f of hanging) {
-    if (f.vis !== undefined && f.vis < 1) { f.vis = Math.min(1, f.vis + rdt * 1.4); f.group.scale.setScalar(easeOut(f.vis)); }
-    f.group.rotation.z = Math.sin(time * 1.3 + f.sway) * 0.05;
-  }
+  for (const f of hanging) if (f.vis !== undefined && f.vis < 1) { f.vis = Math.min(1, f.vis + rdt * 1.4); f.group.scale.setScalar(easeOut(f.vis)); }
+  relaxHanging(rdt);
   for (const f of [...falling]) {
     f.group.position.copy(f.pos);
     f.flash = Math.max(0, f.flash - rdt * 1.6);
-    f.body.material = f.wasted ? WASTE_MAT : (f.flash > 0.05 ? flashMat(f) : f.type.mat);
+    f.body.material = f.wasted ? WASTE_MAT : (f.flash > 0.05 ? flashMat(f) : f.baseMat);
     if (f.state === 'fall') {
       f.group.rotation.x += f.vel.z * dt * 3; f.group.rotation.z -= f.vel.x * dt * 3;
       const onGround = f.pos.y <= f.type.r * f.grow + 0.01;
@@ -1114,7 +1448,7 @@ function frameUpdate(dt, rdt, time) {
     if (p.rest > 1.1 || p.pos.y < -3) { landPiece(p); p.sink = 0.001; emitLeaves(p.pos, 4); }
   }
   updateGrowth(rdt, time);
-  for (const b of blossoms) { b.pop = Math.min(1, b.pop + rdt * 2); b.spr.scale.setScalar(0.2 * easeOut(b.pop)); }
+  for (const b of blossoms) { b.pop = Math.min(1, b.pop + rdt * 2); b.flower.scale.setScalar(easeOut(b.pop)); }
   // foliage fades while aiming so stems and fruit are clear
   const want = mode === 'aim' ? 0.28 : 1;
   leafAlpha += (want - leafAlpha) * Math.min(1, rdt * 8);
@@ -1286,9 +1620,10 @@ function tryPick(x, y) {
   if (discardsLeft <= 0) { f.flash = 1; toast('', 'No discards left this season', false); return; }
   discardsLeft--; updateHud();
   // a discard: the fruit falls and scores as a Single; a new blossom grows on that twig
-  const chain = newChain({ name: 'Single', mult: 1, hand: [f], wastedFruit: [] });
+  const h = evaluateHand([f], { cut: false });
+  f.cutValue = fruitValue(f);
+  const chain = newChain(h);
   chain.priority = twigOf(f.seg);
-  liveChain = chain;
   detachFruit(f, chain, new V3(0, -0.4, 0));
   voice(f.type.voice, SCALE[CHORDS[chordIdx].start + 2], 0.45);
 }
@@ -1375,9 +1710,17 @@ function loop(now) {
 
 /* ---------- buttons ---------- */
 let treeSeed = 3;
-document.getElementById('regrow').addEventListener('click', () => {
-  treeSeed++; genTree(treeSeed); coins = 0; rent = 40; season = 0; document.getElementById('over').classList.remove('on'); prunesLeft = TUNE.prunes; discardsLeft = TUNE.discards; updateHud();
-});
+function newRun() {
+  treeSeed++; tools = []; sap = 3; pouch = [...BASE];
+  for (const k in upgradeChance) delete upgradeChance[k];
+  for (const k in tempWeight) delete tempWeight[k];
+  heartwood = 0; coins = 0; season = 1; offering = offeringFor(1); harvest = 0;
+  prunesLeft = TUNE.prunes; discardsLeft = TUNE.discards; firstCut = true; rainNext = 0; pasteNow = false; pasteNext = false; moonLeft = 0;
+  genTree(treeSeed);
+  document.getElementById('over').classList.remove('on'); document.getElementById('shop').classList.remove('on'); shop = null;
+  updateHud();
+}
+document.getElementById('regrow').addEventListener('click', newRun);
 document.getElementById('mute').addEventListener('click', () => {
   muted = !muted; if (master) master.gain.value = muted ? 0 : 0.8;
   document.getElementById('waves').style.opacity = muted ? '0.15' : '1';
@@ -1397,8 +1740,9 @@ resize();
 genTree(treeSeed);
 updateHud();
 requestAnimationFrame(loop);
-window.__orchard = { why: () => { const out = []; const cp = new V3(); for (const sg of segs.filter(x => x.depth >= 2)) { let best = 'ok'; const A = sg.a.clone().lerp(sg.b, 0.6), c = fruitCenter(TYPES.sunapple, A); if (sg.load() >= sg.cap) best = 'full cap=' + sg.cap; else if (c.y - 0.16 < 0.6) best = 'low'; else { for (const o of segs) { const t = closestOnSeg(c, o.a, o.b, cp); if (c.distanceTo(cp) < 0.16 + o.radiusAt(t) + 0.02) { best = 'wood d' + o.depth + (o === sg ? ' self' : ''); break; } } } out.push(best); } return out; }, chainLog, aimAt, evaluateHand, performCut, toScreen, tree,
+window.__orchard = { chainLog, aimAt, evaluateHand, performCut, toScreen, tree, ITEMS, openShop, buyItem, buyPacket, choosePacket, reroll, sellTool, closeShop, newRun,
   get segs() { return segs; }, get hanging() { return hanging; }, get falling() { return falling; }, get blossoms() { return blossoms; },
-  get coins() { return coins; }, get dbg() { return { mode, aim: !!aim, samples: samples.length, sp: speedNow() }; }, get discardsLeft() { return discardsLeft; }, get prunesLeft() { return prunesLeft; } };
+  get state() { return { harvest, coins, season, offering, prunesLeft, discardsLeft, sap, tools: [...tools], pouch: [...pouch], upgradeChance: JSON.parse(JSON.stringify(upgradeChance)), shopOpen: !!shop }; },
+  get shop() { return shop; } };
 })();
 </script>

@@ -1,0 +1,14 @@
+# Orchard balance simulator
+
+An abstract, fast model of the prototype's rules (no 3D, no real physics) for testing hands, items and the season curve.
+
+- `game.js` - rules: twigs and capacity, sap breaths, hands, wasted-fruit penalty, approximate knocks, items.
+- `run.js` - bots (`random`, `greedy`, `smart` = build-aware discards), seasons against the spirit offering, coin payout, shop policies.
+- `analyze.js` - per-item impact under random buying.
+- `curve.js` - compares season-target growth rates.
+
+```bash
+node run.js 300
+node analyze.js 600
+node curve.js
+```

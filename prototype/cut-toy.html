@@ -1,0 +1,1037 @@
+<title>Orchard Cut Toy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito:wght@500;700&display=swap">
+<style>
+/* Layout: one full-bleed portrait stage; a thin icon strip at the top; a turn strip at the bottom. Single dusk look by design. */
+:root {
+  --sky-top: #263257;
+  --sky-mid: #6f6595;
+  --sky-low: #e9a98f;
+  --sky-glow: #ffd9a8;
+  --ink: #fdf5ea;
+  --ink-soft: rgba(253, 245, 234, 0.62);
+  --jar-light: #ffd98a;
+  --veil: rgba(28, 24, 48, 0.55);
+  --font-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  --font-ui: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+body {
+  background:
+    radial-gradient(60% 28% at 70% 78%, var(--sky-glow) 0%, transparent 70%),
+    linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 48%, var(--sky-low) 82%, var(--sky-glow) 100%);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#stage, #trail { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#trail { pointer-events: none; }
+
+#hud {
+  position: fixed; top: 0; left: 0; right: 0;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  pointer-events: none;
+}
+.cluster { display: flex; align-items: center; gap: 10px; }
+#jar { width: 30px; height: 36px; overflow: visible; }
+#jar.paid { animation: jarglow 1.4s ease-out; }
+@keyframes jarglow { 0% { filter: drop-shadow(0 0 0 var(--jar-light)); } 30% { filter: drop-shadow(0 0 12px var(--jar-light)); } 100% { filter: drop-shadow(0 0 0 var(--jar-light)); } }
+#seasons { display: flex; gap: 4px; }
+#seasons i { width: 5px; height: 5px; border-radius: 50%; background: var(--ink-soft); }
+#seasons i.on { background: var(--jar-light); }
+#notches { display: flex; gap: 3px; align-items: center; }
+#notches i { width: 3px; height: 12px; border-radius: 2px; background: var(--ink); transition: opacity .3s; }
+#notches i.used { opacity: 0.2; }
+.shears { width: 22px; height: 22px; }
+.icon-btn {
+  pointer-events: auto; width: 36px; height: 36px; border-radius: 50%;
+  border: 1px solid rgba(253,245,234,.25); background: rgba(38,50,87,.35);
+  color: var(--ink); display: grid; place-items: center; padding: 0; cursor: pointer;
+}
+.icon-btn:focus-visible { outline: 2px solid var(--jar-light); outline-offset: 2px; }
+.icon-btn svg { width: 18px; height: 18px; }
+
+#turn {
+  position: fixed; left: 0; right: 0; bottom: 0; height: 16%;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  display: flex; align-items: flex-end; justify-content: center;
+  pointer-events: none;
+}
+#turn span {
+  margin-bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+  font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft);
+  transition: opacity 1.5s;
+}
+
+#start {
+  position: fixed; inset: 0; display: grid; place-items: center;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: var(--veil); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+  transition: opacity .8s;
+}
+#start.gone { opacity: 0; pointer-events: none; }
+.card { max-width: 21rem; text-align: center; display: grid; gap: 14px; justify-items: center; }
+.card h1 { font-family: var(--font-display); font-weight: 600; font-size: 44px; line-height: 1; margin: 0; letter-spacing: .01em; text-wrap: balance; }
+.card p { margin: 0; color: var(--ink-soft); font-size: 15px; line-height: 1.5; }
+.card ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.card li b { color: var(--ink); font-weight: 700; }
+.card li { color: var(--ink-soft); }
+#begin {
+  margin-top: 8px; font: 700 16px var(--font-ui); color: #2a2340; background: var(--jar-light);
+  border: 0; border-radius: 999px; padding: 12px 32px; cursor: pointer;
+}
+#begin:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { #jar.paid { animation: none; } }
+</style>
+
+<canvas id="stage" aria-label="A fruit tree you can prune and pick"></canvas>
+<canvas id="trail"></canvas>
+
+<div id="hud">
+  <div class="cluster">
+    <svg id="jar" viewBox="0 0 30 36" aria-label="Rent jar">
+      <defs><clipPath id="jarClip"><path d="M8 7h14v3c4 2 6 6 6 11v8c0 3-2 5-5 5H7c-3 0-5-2-5-5v-8c0-5 2-9 6-11z"/></clipPath></defs>
+      <rect id="jarFill" x="0" y="36" width="30" height="0" fill="var(--jar-light)" clip-path="url(#jarClip)"/>
+      <path d="M8 7h14v3c4 2 6 6 6 11v8c0 3-2 5-5 5H7c-3 0-5-2-5-5v-8c0-5 2-9 6-11z" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
+      <rect x="7" y="3" width="16" height="4" rx="1.5" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
+    </svg>
+    <div id="seasons" aria-label="Seasons paid"></div>
+  </div>
+  <div class="cluster">
+    <svg class="shears" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+      <circle cx="6" cy="18" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8 16 19 3M16 16 5 3"/>
+    </svg>
+    <div id="notches" aria-label="Prunes left"></div>
+    <button class="icon-btn" id="regrow" aria-label="Grow a new tree">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-8"/><path d="M12 13c0-4 3-6 7-6 0 4-3 6-7 6z"/><path d="M12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/></svg>
+    </button>
+    <button class="icon-btn" id="mute" aria-label="Mute sound">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="waves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>
+    </button>
+  </div>
+</div>
+
+<div id="turn"><span id="turnHint">drag here to turn the tree</span></div>
+
+<div id="start">
+  <div class="card">
+    <h1>Orchard</h1>
+    <p>A prototype of the cut. The tree keeps growing; blossoms tell you what fruit is coming.</p>
+    <ul>
+      <li><b>Swipe</b> across branches to prune</li>
+      <li><b>Tap</b> a fruit to pick it</li>
+      <li><b>Drag</b> along the ground to turn the tree</li>
+    </ul>
+    <button id="begin">Begin, with sound</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+'use strict';
+const V3 = THREE.Vector3;
+const UP = new V3(0, 1, 0);
+const W = () => window.innerWidth, H = () => window.innerHeight;
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const fxRand = mulberry32(99); // cosmetic only (textures, particles)
+
+/* ---------- renderer, camera, light ---------- */
+const canvas = document.getElementById('stage');
+const trail = document.getElementById('trail');
+const tctx = trail.getContext('2d');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setClearColor(0x000000, 0);
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x8a7aa6, 16, 34);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+const lookAt = new V3(0, 2.9, 0);
+
+scene.add(new THREE.HemisphereLight(0xffe7d2, 0x3a3052, 0.7));
+const sun = new THREE.DirectionalLight(0xfff0d6, 0.85);
+sun.position.set(-4, 8, 6); scene.add(sun);
+const rim = new THREE.DirectionalLight(0xffb48a, 0.35);
+rim.position.set(5, 2, -4); scene.add(rim);
+
+function resize() {
+  const w = W(), h = H(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  renderer.setSize(w, h, false);
+  trail.width = w * dpr; trail.height = h * dpr; tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  camera.aspect = w / h;
+  const t = Math.tan(THREE.MathUtils.degToRad(20));
+  const d = Math.max(3.8 / t, 2.6 / (t * camera.aspect));
+  camera.position.set(0, lookAt.y + 0.55, d);
+  camera.lookAt(lookAt);
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+
+/* ---------- painterly toon materials ---------- */
+function gradientTex(levels) {
+  const c = document.createElement('canvas'); c.width = levels.length; c.height = 1;
+  const g = c.getContext('2d');
+  levels.forEach((v, i) => { g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(i, 0, 1, 1); });
+  const t = new THREE.CanvasTexture(c);
+  t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  return t;
+}
+const GRAD = gradientTex([95, 175, 255]);
+
+function paintTex(base, tones, w, h, strokes, vertical) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  g.fillStyle = base; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < strokes; i++) {
+    g.globalAlpha = 0.18 + fxRand() * 0.3;
+    g.fillStyle = tones[Math.floor(fxRand() * tones.length)];
+    const x = fxRand() * w, y = fxRand() * h;
+    g.beginPath();
+    if (vertical) g.ellipse(x, y, 1 + fxRand() * 3, 8 + fxRand() * 26, (fxRand() - .5) * .3, 0, Math.PI * 2);
+    else g.ellipse(x, y, 3 + fxRand() * 7, 2 + fxRand() * 5, fxRand() * Math.PI, 0, Math.PI * 2);
+    g.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+const barkTex = paintTex('#7a5a4a', ['#5b3f36', '#9a7660', '#6b4b44', '#b08a6e'], 64, 256, 260, true);
+const leafTex = paintTex('#6f9a5a', ['#577f4a', '#8fb86a', '#4c6e48', '#a6c77a'], 128, 128, 220, false);
+const grassTex = paintTex('#5f7f57', ['#4e6c4c', '#789a62', '#55744e', '#8aa86a'], 256, 256, 500, false);
+grassTex.repeat.set(4, 4);
+
+const toon = (o) => new THREE.MeshToonMaterial(Object.assign({ gradientMap: GRAD }, o));
+const BARK = toon({ color: 0xffffff, map: barkTex });
+const LEAF_COLORS = [0x9fd47e, 0x86c46f, 0xb4d98a, 0x7fb76a, 0xc9dc8c];
+const LEAF_MATS = LEAF_COLORS.map(c => toon({ color: c, map: leafTex }));
+const OUTLINE = new THREE.ShaderMaterial({
+  uniforms: { thick: { value: 0.016 }, col: { value: new THREE.Color(0x2a1d34) } },
+  vertexShader: 'uniform float thick; void main(){ vec3 p = position + normal * thick; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }',
+  fragmentShader: 'uniform vec3 col; void main(){ gl_FragColor = vec4(col, 1.0); }',
+  side: THREE.BackSide
+});
+const withOutline = (mesh) => { const o = new THREE.Mesh(mesh.geometry, OUTLINE); mesh.add(o); return mesh; };
+
+/* ---------- fruit varieties ---------- */
+const TYPES = {
+  sunapple:    { color: 0xf26b3e, emissive: 0x3a1206, petal: '#fff3ea', heart: '#ffb08a', r: 0.17, mass: 1.2, value: 1, voice: 'piano',   weight: 4, cluster: 1, shape: [1, 0.92, 1] },
+  glowpear:    { color: 0x7fbcff, emissive: 0x1d4f9a, petal: '#d5ebff', heart: '#7fb2ff', r: 0.19, mass: 2.2, value: 2, voice: 'bell',    weight: 2, cluster: 1, shape: [0.86, 1.18, 0.86] },
+  bellberry:   { color: 0xff80b4, emissive: 0x4a0f2a, petal: '#ffb3d2', heart: '#ff6fa8', r: 0.085, mass: 0.4, value: 1, voice: 'celesta', weight: 3, cluster: 3, shape: [1, 1, 1] },
+  embercherry: { color: 0xe02a42, emissive: 0x6a0812, petal: '#ff8a76', heart: '#ffd27a', r: 0.1, mass: 0.6, value: 1, voice: 'kalimba', weight: 2, cluster: 2, shape: [1, 1, 1] },
+};
+const POUCH = Object.keys(TYPES);
+for (const k of POUCH) {
+  const T = TYPES[k];
+  T.key = k;
+  T.mat = toon({ color: T.color, emissive: T.emissive });
+  T.geo = new THREE.SphereGeometry(T.r, 18, 14);
+  T.tex = flowerTex(T.petal, T.heart);
+}
+function flowerTex(petal, heart) {
+  const s = 96, c = document.createElement('canvas'); c.width = c.height = s;
+  const g = c.getContext('2d'); g.translate(s / 2, s / 2);
+  for (let i = 0; i < 5; i++) {
+    g.save(); g.rotate(i * Math.PI * 2 / 5);
+    g.fillStyle = petal; g.strokeStyle = '#2a1d34'; g.lineWidth = 3;
+    g.beginPath(); g.ellipse(0, -20, 13, 20, 0, 0, Math.PI * 2); g.fill(); g.stroke(); g.restore();
+  }
+  g.fillStyle = heart; g.beginPath(); g.arc(0, 0, 9, 0, Math.PI * 2); g.fill();
+  const t = new THREE.CanvasTexture(c); return t;
+}
+const STEM_GEO = new THREE.CylinderGeometry(0.008, 0.012, 1, 5);
+STEM_GEO.translate(0, 0.5, 0);
+const STEM_MAT = toon({ color: 0x5b4636 });
+
+/* ---------- world ---------- */
+const world = new THREE.Group(); scene.add(world);   // rotates with the turn gesture
+const tree = new THREE.Group(); world.add(tree);
+
+const groundGeo = new THREE.CylinderGeometry(6.2, 6.2, 0.3, 64);
+groundGeo.translate(0, -0.15, 0);
+const ground = withOutline(new THREE.Mesh(groundGeo, toon({ color: 0xffffff, map: grassTex })));
+world.add(ground);
+const shadow = new THREE.Mesh(new THREE.CircleGeometry(1.6, 40), new THREE.MeshBasicMaterial({ color: 0x1f1830, transparent: true, opacity: 0.22, depthWrite: false }));
+shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.005; world.add(shadow);
+{ // grass tufts and stones, decorative
+  const R = mulberry32(7);
+  const tuftGeo = new THREE.ConeGeometry(0.05, 0.28, 4);
+  const tuftMats = [toon({ color: 0x6f9a5a }), toon({ color: 0x8fb86a }), toon({ color: 0x55744e })];
+  for (let i = 0; i < 140; i++) {
+    const a = R() * Math.PI * 2, d = 0.9 + Math.sqrt(R()) * 5;
+    const m = new THREE.Mesh(tuftGeo, tuftMats[i % 3]);
+    m.position.set(Math.cos(a) * d, 0.12, Math.sin(a) * d);
+    m.rotation.z = (R() - .5) * .5; m.scale.setScalar(0.7 + R() * 0.9);
+    world.add(m);
+  }
+  const stoneGeo = new THREE.DodecahedronGeometry(0.16, 0);
+  for (let i = 0; i < 9; i++) {
+    const a = R() * Math.PI * 2, d = 1.5 + R() * 4;
+    const m = withOutline(new THREE.Mesh(stoneGeo, toon({ color: 0xb7aab8 })));
+    m.position.set(Math.cos(a) * d, 0.04, Math.sin(a) * d); m.scale.set(1 + R(), 0.5 + R() * .4, 1 + R()); world.add(m);
+  }
+}
+
+/* ---------- tree model ---------- */
+let segs = [];        // attached segments
+let hanging = [];     // fruit on the tree
+let falling = [];     // fruit in the air or on the ground
+let blossoms = [];
+let pieces = [];      // cut-off branch pieces
+let clumps = [];      // foliage clumps still attached
+let growRand = mulberry32(1);
+let SEG_ID = 0;
+
+function cylGeo(a, b, r0, r1) {
+  const len = a.distanceTo(b);
+  const g = new THREE.CylinderGeometry(r1, r0, len + r0 * 0.7, 9, 1, false);
+  return g;
+}
+function placeBetween(obj, a, b) {
+  const d = b.clone().sub(a); obj.position.copy(a).addScaledVector(d, 0.5);
+  obj.quaternion.setFromUnitVectors(UP, d.normalize());
+}
+class Seg {
+  constructor(a, b, r0, r1, depth, parent, parentObj) {
+    this.id = SEG_ID++; this.a = a; this.b = b; this.r0 = r0; this.r1 = r1; this.depth = depth;
+    this.parent = parent; this.children = []; this.fruits = []; this.blooms = []; this.clumps = [];
+    if (parent) parent.children.push(this);
+    this.mesh = withOutline(new THREE.Mesh(cylGeo(a, b, r0, r1), BARK));
+    placeBetween(this.mesh, a, b);
+    (parentObj || tree).add(this.mesh);
+  }
+  rebuild() {
+    const old = this.mesh.geometry; const g = cylGeo(this.a, this.b, this.r0, this.r1);
+    this.mesh.geometry = g; this.mesh.children[0].geometry = g; old.dispose();
+    placeBetween(this.mesh, this.a, this.b);
+  }
+  radiusAt(t) { return this.r0 + (this.r1 - this.r0) * t; }
+}
+
+function clearTree() {
+  for (const p of pieces) world.remove(p.group);
+  for (const f of falling) f.group.parent && f.group.parent.remove(f.group);
+  tree.clear();
+  segs = []; hanging = []; falling = []; blossoms = []; pieces = []; clumps = [];
+}
+
+const MAXD = 4;
+function genTree(seed) {
+  clearTree();
+  const R = mulberry32(seed);
+  growRand = mulberry32(seed * 31 + 7);
+  const branch = (parent, start, dir, len, r, depth) => {
+    const n = depth === 0 ? 3 : 2;
+    let p = start.clone(), d = dir.clone().normalize(), seg = parent, rr = r;
+    const rEnd = r * (depth === 0 ? 0.66 : 0.6);
+    for (let i = 0; i < n; i++) {
+      d.x += (R() - .5) * 0.32; d.z += (R() - .5) * 0.32; d.y += depth === 0 ? 0.2 : 0.1; d.normalize();
+      const q = p.clone().addScaledVector(d, len / n);
+      const r1 = r + (rEnd - r) * ((i + 1) / n);
+      seg = new Seg(p, q, rr, r1, depth, seg);
+      segs.push(seg);
+      p = q; rr = r1;
+    }
+    if (depth >= 2) addClump(seg, 0.27 + R() * 0.1 - depth * 0.02, R);
+    if (depth < MAXD) {
+      const k = depth === 0 ? 3 : (R() < 0.5 ? 2 : 3);
+      const az0 = R() * Math.PI * 2;
+      const u = new V3(1, 0, 0); if (Math.abs(d.x) > .9) u.set(0, 0, 1);
+      u.cross(d).normalize(); const v = d.clone().cross(u).normalize();
+      for (let j = 0; j < k; j++) {
+        const az = az0 + j * (Math.PI * 2 / k) + (R() - .5) * 0.7;
+        const spread = (depth === 0 ? 0.8 : 0.55) + R() * 0.3;
+        const nd = d.clone().multiplyScalar(Math.cos(spread))
+          .addScaledVector(u, Math.cos(az) * Math.sin(spread))
+          .addScaledVector(v, Math.sin(az) * Math.sin(spread));
+        nd.x *= 0.72; nd.z *= 0.72; nd.y += 0.16; nd.normalize();
+        branch(seg, p, nd, len * (0.66 + R() * 0.12), rEnd * 0.86, depth + 1);
+      }
+    }
+  };
+  branch(null, new V3(0, -0.1, 0), new V3((R() - .5) * .1, 1, (R() - .5) * .1), 2.3, 0.21, 0);
+  // starting fruit and blossoms
+  for (let i = 0; i < 26; i++) spawnBlossom(true);
+  for (let i = 0; i < 4; i++) spawnBlossom(false);
+}
+
+function addClump(seg, size, R) {
+  const geo = new THREE.IcosahedronGeometry(size, 1);
+  const m = withOutline(new THREE.Mesh(geo, LEAF_MATS[Math.floor(R() * LEAF_MATS.length)]));
+  m.position.copy(seg.b).add(new V3((R() - .5) * .12, size * 0.35, (R() - .5) * .12));
+  m.scale.set(1, 0.72, 1);
+  m.userData.phase = R() * 6.28;
+  m.userData.base = m.position.clone();
+  tree.add(m);
+  seg.clumps.push(m); clumps.push(m);
+}
+
+/* ---------- growth: blossoms foretell fruit ---------- */
+function pickType() {
+  let total = 0; for (const k of POUCH) total += TYPES[k].weight;
+  let x = growRand() * total;
+  for (const k of POUCH) { x -= TYPES[k].weight; if (x <= 0) return TYPES[k]; }
+  return TYPES.sunapple;
+}
+function attachPoint(seg, t) { return seg.a.clone().lerp(seg.b, t); }
+function freeSpot(p) {
+  for (const f of hanging) if (f.pos.distanceTo(p) < 0.34) return false;
+  for (const b of blossoms) if (b.pos.distanceTo(p) < 0.34) return false;
+  return true;
+}
+function spawnBlossom(ripeNow) {
+  const cands = segs.filter(s => s.depth >= 2);
+  if (!cands.length) return;
+  for (let tries = 0; tries < 14; tries++) {
+    const seg = cands[Math.floor(growRand() * cands.length)];
+    const t = 0.25 + growRand() * 0.7;
+    const A = attachPoint(seg, t);
+    if (A.y < 1.4 || !freeSpot(A)) continue;
+    const type = pickType();
+    if (ripeNow) { makeFruitCluster(type, seg, t, 1); return; }
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: type.tex, transparent: true, depthWrite: false }));
+    spr.position.copy(A).add(new V3(0, 0.02, 0)); spr.scale.setScalar(0.001);
+    tree.add(spr);
+    const b = { type, seg, t, pos: A, spr, age: 0, pop: 0 };
+    seg.blooms.push(b); blossoms.push(b);
+    return;
+  }
+}
+function makeFruitCluster(type, seg, t, grow) {
+  const A = attachPoint(seg, t);
+  for (let i = 0; i < type.cluster; i++) {
+    const ang = i * 2.3 + growRand();
+    const off = type.cluster > 1 ? new V3(Math.cos(ang) * type.r * 1.5, -i * type.r * 0.6, Math.sin(ang) * type.r * 1.5) : new V3();
+    makeFruit(type, seg, t, A.clone().add(off), grow);
+  }
+}
+function makeFruit(type, seg, t, attach, grow) {
+  const group = new THREE.Group();
+  const body = withOutline(new THREE.Mesh(type.geo, type.mat));
+  body.scale.set(...type.shape);
+  const stemLen = 0.1 + type.r * 0.6;
+  const stem = new THREE.Mesh(STEM_GEO, STEM_MAT); stem.position.y = type.r * 0.8; stem.scale.y = stemLen;
+  group.add(body, stem);
+  const pos = attach.clone().add(new V3(0, -(stemLen + type.r * 0.8), 0));
+  group.position.copy(pos); group.scale.setScalar(grow);
+  tree.add(group);
+  const f = { type, seg, t, group, body, pos, vel: new V3(), state: 'hang', grow, hits: 0, pair: false, chain: null,
+              flash: 0, rest: 0, life: 0, sway: growRand() * 6.28, cool: 0, kind: 'pick' };
+  body.userData.fruit = f;
+  seg.fruits.push(f); hanging.push(f);
+  return f;
+}
+
+/* ---------- audio: chimes and piano in a pentatonic key ---------- */
+let AC = null, master, reverbIn, muted = false;
+const BPM = 72, BEAT = 60 / BPM, BAR = BEAT * 4;
+const CHORDS = [ // two bars each: Dmaj9, Bm9, Gmaj9, A6sus
+  { pad: [50, 57, 61, 64], arp: [62, 66, 69, 73, 76], start: 0 },
+  { pad: [47, 54, 57, 62], arp: [59, 62, 66, 69, 74], start: 3 },
+  { pad: [43, 50, 54, 59], arp: [55, 59, 62, 66, 69], start: 1 },
+  { pad: [45, 52, 57, 59], arp: [57, 59, 64, 66, 69], start: 2 },
+];
+const SCALE = [62, 64, 66, 69, 71, 74, 76, 78, 81, 83, 86, 88, 90, 93];
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+let chordIdx = 0, nextBarTime = 0, barCount = 0;
+const barEvents = [];
+
+function initAudio() {
+  AC = new (window.AudioContext || window.webkitAudioContext)();
+  master = AC.createGain(); master.gain.value = 0.8;
+  const comp = AC.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3;
+  master.connect(comp); comp.connect(AC.destination);
+  const conv = AC.createConvolver();
+  const len = Math.floor(AC.sampleRate * 3.2), buf = AC.createBuffer(2, len, AC.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = buf.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+  conv.buffer = buf;
+  reverbIn = AC.createGain(); reverbIn.gain.value = 0.5;
+  const wet = AC.createGain(); wet.gain.value = 0.55;
+  reverbIn.connect(conv); conv.connect(wet); wet.connect(comp);
+  nextBarTime = AC.currentTime + 0.15;
+  setInterval(scheduler, 120);
+}
+function send(node, verb = 1) { node.connect(master); if (verb) { const g = AC.createGain(); g.gain.value = verb; node.connect(g); g.connect(reverbIn); } }
+function tone(freq, t0, dur, gain, type = 'sine', dest = null, attack = 0.004) {
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(gain, t0 + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); if (dest) g.connect(dest); else send(g);
+  o.start(t0); o.stop(t0 + dur + 0.05);
+}
+function voice(name, midi, vel = 1, when = 0) {
+  if (!AC || muted) return;
+  const t = Math.max(AC.currentTime, when) + 0.005, f = mtof(midi), v = 0.22 * vel;
+  if (name === 'bell') { tone(f, t, 3.2, v); tone(f * 2.76, t, 1.3, v * 0.35); tone(f * 5.4, t, 0.5, v * 0.15); }
+  else if (name === 'celesta') { tone(f * 2, t, 1.5, v * 0.8); tone(f * 8, t, 0.25, v * 0.12); }
+  else if (name === 'kalimba') { tone(f, t, 1.0, v); tone(f * 6.1, t, 0.12, v * 0.2); }
+  else if (name === 'chime') { tone(f * 2, t, 2.4, v * 0.35); tone(f * 4.2, t, 0.9, v * 0.08); }
+  else if (name === 'thud') {
+    const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380; send(lp, 0.3);
+    tone(f / 2, t, 0.45, v * 0.9, 'triangle', lp);
+  } else { // felt piano
+    const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200; send(lp, 0.8);
+    tone(f, t, 1.8, v * 0.9, 'triangle', lp); tone(f * 2, t, 0.7, v * 0.25, 'sine', lp); tone(f * 3, t, 0.3, v * 0.08, 'sine', lp);
+  }
+}
+function pad(chord, t0) {
+  const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; send(lp, 0.9);
+  for (const m of chord.pad) {
+    for (const det of [-4, 4]) {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = 'triangle'; o.frequency.value = mtof(m); o.detune.value = det;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(muted ? 0.0001 : 0.018, t0 + 1.8);
+      g.gain.linearRampToValueAtTime(0.0001, t0 + BAR * 2 + 1.2);
+      o.connect(g); g.connect(lp); o.start(t0); o.stop(t0 + BAR * 2 + 1.4);
+    }
+  }
+}
+function scheduler() {
+  while (nextBarTime < AC.currentTime + 0.5) {
+    const t = nextBarTime;
+    if (barCount % 2 === 0) { chordIdx = (barCount / 2) % CHORDS.length; pad(CHORDS[chordIdx], t); }
+    const ch = CHORDS[chordIdx];
+    const pattern = barCount % 2 === 0 ? [0, 2, 1, 3] : [4, 2, 3, 1];
+    pattern.forEach((k, i) => voice('piano', ch.arp[k], 0.28, t + i * BEAT));
+    if (barCount % 4 === 3) voice('piano', ch.arp[4] + 12, 0.16, t + BEAT * 3.5);
+    barEvents.push(t);
+    barCount++; nextBarTime += BAR;
+  }
+}
+function chainNote(f, chain, extra = 0) {
+  const ch = CHORDS[chordIdx];
+  const idx = Math.min(SCALE.length - 1, ch.start + chain.step + extra);
+  voice(f.type.voice, SCALE[idx], 0.9);
+}
+let lastChime = 0;
+function leafChime() {
+  if (!AC) return; const now = performance.now(); if (now - lastChime < 140) return; lastChime = now;
+  voice('chime', SCALE[4 + Math.floor(fxRand() * 6)], 0.35);
+}
+
+/* ---------- chains and scoring ---------- */
+let coins = 0, rent = 30, season = 0, prunesLeft = 6;
+const PRUNES = 6;
+const chains = new Set();
+function newChain() { const c = { step: 0, members: new Set(), bodies: 0, knocked: false }; chains.add(c); return c; }
+function chainEvent(f, kind, other) {
+  const c = f.chain; if (!c) return;
+  if (f.cool > 0 && kind !== 'pair') return;
+  f.cool = 0.12; c.step++; f.hits++; f.flash = 1;
+  if (kind === 'pair') { chainNote(f, c); chainNote(f, c, 2); }
+  else chainNote(f, c);
+  if (kind === 'knock' && !c.knocked) { c.knocked = true; slowPulse = 0.45; }
+}
+function addCoins(n) {
+  coins += n;
+  while (coins >= rent) { coins -= rent; payRent(); }
+  updateHud();
+}
+function payRent() {
+  season++; rent = Math.round(rent * 1.45); prunesLeft = PRUNES;
+  const jar = document.getElementById('jar'); jar.classList.remove('paid'); void jar.offsetWidth; jar.classList.add('paid');
+  if (AC && !muted) { const ch = CHORDS[chordIdx]; ch.arp.slice(0, 4).forEach((m, i) => voice('bell', m + 12, 0.5, AC.currentTime + i * 0.09)); }
+}
+function updateHud() {
+  const frac = clamp(coins / rent, 0, 1), fill = document.getElementById('jarFill');
+  fill.setAttribute('y', String(36 - 30 * frac)); fill.setAttribute('height', String(30 * frac));
+  document.getElementById('notches').innerHTML = Array.from({ length: PRUNES }, (_, i) => `<i class="${i < prunesLeft ? '' : 'used'}"></i>`).join('');
+  document.getElementById('seasons').innerHTML = Array.from({ length: Math.max(4, season + 1) }, (_, i) => `<i class="${i < season ? 'on' : ''}"></i>`).join('');
+}
+
+/* ---------- motes and falling leaves ---------- */
+const MOTES = 320;
+const moteGeo = new THREE.BufferGeometry();
+const motePos = new Float32Array(MOTES * 3), moteCol = new Float32Array(MOTES * 3);
+const motes = Array.from({ length: MOTES }, () => ({ life: 0, p: new V3(0, -99, 0), v: new V3(), c: new THREE.Color() }));
+moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+moteGeo.setAttribute('color', new THREE.BufferAttribute(moteCol, 3));
+const dotTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.4, 'rgba(255,255,255,.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })();
+const moteMat = new THREE.PointsMaterial({ size: 0.16, map: dotTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+const moteSys = new THREE.Points(moteGeo, moteMat); moteSys.frustumCulled = false; world.add(moteSys);
+let moteHead = 0;
+function emitMotes(p, colorHex, n) {
+  for (let i = 0; i < n; i++) {
+    const m = motes[moteHead]; moteHead = (moteHead + 1) % MOTES;
+    m.life = 1.4 + fxRand() * 0.8; m.p.copy(p).add(new V3((fxRand() - .5) * .2, (fxRand() - .5) * .2, (fxRand() - .5) * .2));
+    m.v.set((fxRand() - .5) * 0.5, 1.1 + fxRand() * 1.1, (fxRand() - .5) * 0.5); m.c.set(colorHex);
+  }
+}
+const leafGeo = new THREE.PlaneGeometry(0.11, 0.07);
+const leafBits = [];
+function emitLeaves(p, n) {
+  for (let i = 0; i < n; i++) {
+    if (leafBits.length > 90) { const old = leafBits.shift(); world.remove(old.mesh); }
+    const mat = LEAF_MATS[Math.floor(fxRand() * LEAF_MATS.length)];
+    const mesh = new THREE.Mesh(leafGeo, mat); mesh.material.side = THREE.DoubleSide;
+    mesh.position.copy(p).add(new V3((fxRand() - .5) * .5, (fxRand() - .5) * .3, (fxRand() - .5) * .5));
+    world.add(mesh);
+    leafBits.push({ mesh, ph: fxRand() * 6.28, fq: 1.5 + fxRand() * 1.5, landed: false, t: 0, spin: (fxRand() - .5) * 4 });
+  }
+}
+
+/* ---------- cutting ---------- */
+const _v = new V3();
+function toScreen(p, out) {
+  _v.copy(p).applyMatrix4(tree.matrixWorld).project(camera);
+  out.x = (_v.x * 0.5 + 0.5) * W(); out.y = (-_v.y * 0.5 + 0.5) * H(); out.z = _v.z; return out;
+}
+function segIntersect(p, p2, q, q2) {
+  const rx = p2.x - p.x, ry = p2.y - p.y, sx = q2.x - q.x, sy = q2.y - q.y;
+  const den = rx * sy - ry * sx; if (Math.abs(den) < 1e-9) return null;
+  const qx = q.x - p.x, qy = q.y - p.y;
+  const t = (qx * sy - qy * sx) / den, u = (qx * ry - qy * rx) / den;
+  return (t >= 0 && t <= 1 && u >= 0 && u <= 1) ? t : null;
+}
+function distToPolyline(pt, line) {
+  let best = 1e9;
+  for (let i = 0; i < line.length - 1; i++) {
+    const a = line[i], b = line[i + 1], dx = b.x - a.x, dy = b.y - a.y;
+    const l2 = dx * dx + dy * dy || 1;
+    const t = clamp(((pt.x - a.x) * dx + (pt.y - a.y) * dy) / l2, 0, 1);
+    const ex = a.x + dx * t - pt.x, ey = a.y + dy * t - pt.y;
+    best = Math.min(best, Math.hypot(ex, ey));
+  }
+  return best;
+}
+const MAX_SHEAR_R = 0.07; // the trunk is too thick to cut
+
+function performCut(line) {
+  if (prunesLeft <= 0 || line.length < 2) return false;
+  tree.updateMatrixWorld(true);
+  const A = {}, B = {};
+  const hits = new Map();
+  for (const s of segs) {
+    toScreen(s.a, A); toScreen(s.b, B);
+    for (let i = 0; i < line.length - 1; i++) {
+      const t = segIntersect(A, B, line[i], line[i + 1]);
+      if (t !== null && s.radiusAt(t) <= MAX_SHEAR_R) { hits.set(s, clamp(t, 0.04, 0.96)); break; }
+    }
+  }
+  // keep only the cut nearest the trunk on each limb
+  for (const s of [...hits.keys()]) { let p = s.parent; while (p) { if (hits.has(p)) { hits.delete(s); break; } p = p.parent; } }
+  // stems: snip single fruit the blade passes close to
+  const stemCuts = [];
+  const sp = {};
+  for (const f of hanging) {
+    if (f.seg && hits.has(f.seg)) continue;
+    const top = f.pos.clone().add(new V3(0, f.type.r * 1.3, 0));
+    toScreen(top, sp);
+    if (distToPolyline(sp, line) < 16) stemCuts.push(f);
+  }
+  if (!hits.size && !stemCuts.length) return false;
+  prunesLeft--; updateHud();
+  const chain = newChain();
+  for (const [s, t] of hits) cutAt(s, t, chain);
+  for (const f of stemCuts) if (f.state === 'hang') detachFruit(f, chain, new V3());
+  voice('kalimba', SCALE[CHORDS[chordIdx].start] - 12, 0.5);
+  return true;
+}
+
+function cutAt(s, t, chain) {
+  const c = s.a.clone().lerp(s.b, t), rc = s.radiusAt(t);
+  // the part beyond the cut becomes a new segment that falls
+  const piece = new THREE.Group(); world.add(piece);
+  const rem = new Seg(c.clone(), s.b.clone(), rc, s.r1, s.depth, null, piece);
+  rem.children = s.children; rem.children.forEach(ch => ch.parent = rem);
+  rem.clumps = s.clumps; s.clumps = [];
+  s.children = []; s.b = c; s.r1 = rc; s.rebuild();
+  // fruit and blossoms beyond the cut move to the remainder
+  for (const f of [...s.fruits]) if (f.t > t) { s.fruits.splice(s.fruits.indexOf(f), 1); rem.fruits.push(f); f.seg = rem; }
+  for (const b of [...s.blooms]) if (b.t > t) { s.blooms.splice(s.blooms.indexOf(b), 1); rem.blooms.push(b); }
+  // collect the subtree
+  const sub = []; const stack = [rem];
+  while (stack.length) { const x = stack.pop(); sub.push(x); stack.push(...x.children); }
+  const subSet = new Set(sub);
+  segs = segs.filter(x => !subSet.has(x));
+  // center of mass
+  const com = new V3(); let mass = 0;
+  for (const x of sub) { const m = x.a.distanceTo(x.b) * (x.r0 * x.r0 + x.r1 * x.r1) + 0.002; com.addScaledVector(x.a.clone().add(x.b).multiplyScalar(0.5), m); mass += m; }
+  com.multiplyScalar(1 / mass);
+  // move meshes into the piece group, in world-group coordinates
+  piece.position.copy(com).applyAxisAngle(UP, 0); // tree has no own transform; world holds rotation
+  const local = [];
+  for (const x of sub) {
+    if (x !== rem) { tree.remove(x.mesh); piece.add(x.mesh); }
+    x.mesh.position.sub(com);
+    local.push({ a: x.a.clone().sub(com), b: x.b.clone().sub(com), r: (x.r0 + x.r1) / 2 });
+    for (const m of x.clumps) { tree.remove(m); piece.add(m); m.position.sub(com); clumps.splice(clumps.indexOf(m), 1);
+      const r = m.geometry.parameters.radius * 0.7; local.push({ a: m.position.clone(), b: m.position.clone(), r }); }
+    for (const b of x.blooms) { tree.remove(b.spr); blossoms.splice(blossoms.indexOf(b), 1); emitLeaves(b.pos, 1); }
+    x.blooms = [];
+    for (const f of [...x.fruits]) detachFruit(f, chain, new V3());
+  }
+  let ext = 0; for (const l of local) ext = Math.max(ext, l.a.length(), l.b.length());
+  const inertia = mass * Math.max(0.05, ext * ext) / 3;
+  // a little spin from the cut, deterministic
+  const side = Math.sign(com.x - c.x) || 1;
+  pieces.push({ group: piece, pos: com.clone(), quat: new THREE.Quaternion(), vel: new V3(0, 0.2, 0), ang: new V3(0, 0, -side * 0.6),
+                local, mass, inertia, rest: 0, sink: 0, chain, ground: false });
+  chain.bodies++;
+  emitLeaves(c, 8);
+}
+
+function detachFruit(f, chain, vel) {
+  if (f.state !== 'hang') return;
+  f.state = 'fall'; f.chain = chain; chain.members.add(f); f.vel.copy(vel);
+  if (f.seg) { const arr = f.seg.fruits; const i = arr.indexOf(f); if (i >= 0) arr.splice(i, 1); }
+  f.seg = null; f.kind = 'cut';
+  hanging.splice(hanging.indexOf(f), 1); falling.push(f);
+}
+
+/* ---------- physics (fixed step, no randomness) ---------- */
+const G = 8.5, STEP = 1 / 120;
+const _cp = new V3(), _n = new V3(), _d = new V3(), _q = new THREE.Quaternion(), _w = new V3(), _a = new V3(), _b = new V3();
+function closestOnSeg(p, a, b, out) {
+  _d.copy(b).sub(a); const l2 = _d.lengthSq() || 1;
+  const t = clamp(_w.copy(p).sub(a).dot(_d) / l2, 0, 1);
+  out.copy(a).addScaledVector(_d, t); return t;
+}
+function physics(dt) {
+  // fruit
+  for (const f of falling) {
+    if (f.state !== 'fall') continue;
+    f.cool = Math.max(0, f.cool - dt);
+    f.vel.y -= G * dt * (f.type.key === 'glowpear' ? 1.05 : 1);
+    f.vel.multiplyScalar(1 - 0.08 * dt);
+    f.pos.addScaledVector(f.vel, dt);
+    const r = f.type.r * f.grow;
+    // static branches
+    for (const s of segs) {
+      const t = closestOnSeg(f.pos, s.a, s.b, _cp);
+      const rr = r + s.radiusAt(t);
+      const d2 = f.pos.distanceToSquared(_cp);
+      if (d2 < rr * rr) {
+        const d = Math.sqrt(d2) || 1e-4; _n.copy(f.pos).sub(_cp).multiplyScalar(1 / d);
+        f.pos.copy(_cp).addScaledVector(_n, rr);
+        const vn = f.vel.dot(_n);
+        if (vn < 0) { f.vel.addScaledVector(_n, -(1.45) * vn); if (-vn > 1.2) chainEvent(f, 'bounce'); }
+      }
+    }
+    // knock fruit still on the tree
+    for (const h of [...hanging]) {
+      const rr = r + h.type.r * h.grow; const d2 = f.pos.distanceToSquared(h.pos);
+      if (d2 < rr * rr) {
+        const d = Math.sqrt(d2) || 1e-4; _n.copy(h.pos).sub(f.pos).multiplyScalar(1 / d);
+        const push = Math.max(0.8, f.vel.dot(_n)) * (f.type.mass / (f.type.mass + h.type.mass)) * 1.6;
+        detachFruit(h, f.chain, f.vel.clone().multiplyScalar(0.35).addScaledVector(_n, push));
+        f.vel.addScaledVector(_n, -push * 0.5);
+        chainEvent(f, 'knock'); chainEvent(h, 'knock');
+      }
+    }
+    // ground
+    const R2 = f.pos.x * f.pos.x + f.pos.z * f.pos.z;
+    if (f.pos.y < r && R2 < 6.2 * 6.2) {
+      f.pos.y = r;
+      if (f.vel.y < -1.2) { f.vel.y = -f.vel.y * 0.32; if (!f.groundHit) { f.groundHit = true; voice('thud', SCALE[0], 0.6); emitLeaves(f.pos, 0); } }
+      else f.vel.y = 0;
+      f.vel.x *= 1 - 3 * dt; f.vel.z *= 1 - 3 * dt;
+    }
+  }
+  // fruit against fruit in the air
+  for (let i = 0; i < falling.length; i++) {
+    const f = falling[i]; if (f.state !== 'fall') continue;
+    for (let j = i + 1; j < falling.length; j++) {
+      const g = falling[j]; if (g.state !== 'fall') continue;
+      const rr = f.type.r * f.grow + g.type.r * g.grow; const d2 = f.pos.distanceToSquared(g.pos);
+      if (d2 < rr * rr) {
+        const d = Math.sqrt(d2) || 1e-4; _n.copy(g.pos).sub(f.pos).multiplyScalar(1 / d);
+        const overlap = rr - d, mf = f.type.mass, mg = g.type.mass;
+        f.pos.addScaledVector(_n, -overlap * mg / (mf + mg)); g.pos.addScaledVector(_n, overlap * mf / (mf + mg));
+        const rel = _w.copy(f.vel).sub(g.vel).dot(_n);
+        if (rel > 0) {
+          const j2 = (1.4 * rel) / (1 / mf + 1 / mg);
+          f.vel.addScaledVector(_n, -j2 / mf); g.vel.addScaledVector(_n, j2 / mg);
+          if (rel > 0.6 && f.pos.y > 0.3) {
+            if (f.type === g.type && !(f.pair && g.pair)) { f.pair = g.pair = true; chainEvent(f, 'pair'); g.flash = 1; g.hits++; }
+            else { chainEvent(f, 'hit'); }
+          }
+        }
+      }
+    }
+  }
+  // falling branch pieces
+  for (const p of pieces) {
+    if (p.sink > 0) continue;
+    p.vel.y -= G * dt; p.vel.multiplyScalar(1 - 0.05 * dt);
+    p.pos.addScaledVector(p.vel, dt);
+    _q.set(p.ang.x * dt * 0.5, p.ang.y * dt * 0.5, p.ang.z * dt * 0.5, 0).multiply(p.quat);
+    p.quat.x += _q.x; p.quat.y += _q.y; p.quat.z += _q.z; p.quat.w += _q.w; p.quat.normalize();
+    // ground contact: deepest point
+    let deepest = 0, cpt = null;
+    for (const l of p.local) for (const e of [l.a, l.b]) {
+      _a.copy(e).applyQuaternion(p.quat).add(p.pos);
+      const pen = l.r - _a.y;
+      if (pen > deepest) { deepest = pen; cpt = _a.clone(); }
+    }
+    if (cpt) {
+      p.pos.y += deepest; p.ground = true;
+      const rc = cpt.sub(p.pos);
+      const vp = _w.copy(p.ang).cross(rc).add(p.vel);
+      if (vp.y < 0) {
+        const rxn = new V3().copy(rc).cross(UP);
+        const j = -(1.25) * vp.y / (1 / p.mass + rxn.lengthSq() / p.inertia);
+        p.vel.y += j / p.mass;
+        p.ang.addScaledVector(rxn, j / p.inertia);
+        if (vp.y < -1.5 && !p.thudded) { p.thudded = true; voice('thud', SCALE[2], 0.8); emitLeaves(cpt.add(p.pos), 6); }
+      }
+      p.vel.x *= 1 - 2.5 * dt; p.vel.z *= 1 - 2.5 * dt; p.ang.multiplyScalar(1 - 2.2 * dt);
+    }
+    // sweep fruit still on the tree
+    for (const h of [...hanging]) {
+      for (const l of p.local) {
+        _a.copy(l.a).applyQuaternion(p.quat).add(p.pos); _b.copy(l.b).applyQuaternion(p.quat).add(p.pos);
+        closestOnSeg(h.pos, _a, _b, _cp);
+        const rr = l.r + h.type.r * h.grow;
+        if (h.pos.distanceToSquared(_cp) < rr * rr) {
+          _n.copy(h.pos).sub(_cp).normalize();
+          const vAt = _w.copy(p.ang).cross(_cp.clone().sub(p.pos)).add(p.vel);
+          detachFruit(h, p.chain, vAt.clone().multiplyScalar(0.8).addScaledVector(_n, 0.9));
+          chainEvent(h, 'knock');
+          break;
+        }
+      }
+    }
+  }
+}
+
+/* ---------- per-frame updates ---------- */
+function frameUpdate(dt, rdt, time) {
+  // fruit life: ripen, settle, dissolve
+  for (const f of hanging) {
+    if (f.grow < 1) { f.grow = Math.min(1, f.grow + rdt / 9); f.group.scale.setScalar(f.grow); }
+    f.group.rotation.z = Math.sin(time * 1.3 + f.sway) * 0.05;
+    f.flash = Math.max(0, f.flash - rdt * 2);
+  }
+  for (const f of [...falling]) {
+    f.group.position.copy(f.pos);
+    f.flash = Math.max(0, f.flash - rdt * 1.6);
+    f.body.material = f.flash > 0.05 ? flashMat(f) : f.type.mat;
+    if (f.state === 'fall') {
+      f.group.rotation.x += f.vel.z * dt * 3; f.group.rotation.z -= f.vel.x * dt * 3;
+      const onGround = f.pos.y <= f.type.r * f.grow + 0.01;
+      if (onGround && f.vel.lengthSq() < 0.05) f.rest += rdt; else f.rest = 0;
+      f.life += rdt;
+      if (f.rest > 0.45 || f.life > 9) settle(f);
+      if (f.pos.y < -3) { removeFruit(f); }
+    } else if (f.state === 'dissolve' || f.state === 'picked') {
+      f.life += rdt;
+      const k = clamp(f.life / 0.6, 0, 1);
+      if (f.state === 'picked') f.pos.y += rdt * 1.2;
+      f.group.scale.setScalar(f.grow * (1 - k));
+      if (k >= 1) removeFruit(f);
+    }
+  }
+  // pieces
+  for (const p of [...pieces]) {
+    p.group.position.copy(p.pos); p.group.quaternion.copy(p.quat);
+    if (p.sink > 0) {
+      p.sink += rdt; p.pos.y -= rdt * 0.35;
+      if (p.sink > 4) { world.remove(p.group); pieces.splice(pieces.indexOf(p), 1); p.chain.bodies--; }
+      continue;
+    }
+    const moving = p.vel.lengthSq() + p.ang.lengthSq() * 0.2;
+    if (p.ground && moving < 0.08) p.rest += rdt; else p.rest = 0;
+    if (p.rest > 1.1 || p.pos.y < -3) { p.sink = 0.001; emitLeaves(p.pos, 4); }
+  }
+  // blossoms pop in
+  for (const b of blossoms) { b.pop = Math.min(1, b.pop + rdt * 2); b.spr.scale.setScalar(0.2 * easeOut(b.pop)); }
+  // foliage sway
+  for (const m of clumps) m.rotation.z = Math.sin(time * 0.9 + m.userData.phase) * 0.035;
+  // falling leaves
+  for (const L of [...leafBits]) {
+    L.t += rdt;
+    if (!L.landed) {
+      L.mesh.position.y -= rdt * 0.55;
+      L.mesh.position.x += Math.sin(time * L.fq + L.ph) * rdt * 0.5;
+      L.mesh.rotation.x += rdt * L.spin; L.mesh.rotation.y += rdt * 1.3;
+      if (L.mesh.position.y < 0.02) { L.mesh.position.y = 0.015; L.mesh.rotation.set(-Math.PI / 2, 0, L.ph); L.landed = true; L.t = 0; leafChime(); }
+    } else if (L.t > 2.5) {
+      L.mesh.position.y -= rdt * 0.05;
+      if (L.t > 3.2) { world.remove(L.mesh); leafBits.splice(leafBits.indexOf(L), 1); }
+    }
+  }
+  // motes
+  for (let i = 0; i < MOTES; i++) {
+    const m = motes[i];
+    if (m.life > 0) { m.life -= rdt; m.v.y += rdt * 0.4; m.p.addScaledVector(m.v, rdt); }
+    const a = clamp(m.life, 0, 1);
+    motePos[i * 3] = m.p.x; motePos[i * 3 + 1] = m.life > 0 ? m.p.y : -99; motePos[i * 3 + 2] = m.p.z;
+    moteCol[i * 3] = m.c.r * a; moteCol[i * 3 + 1] = m.c.g * a; moteCol[i * 3 + 2] = m.c.b * a;
+  }
+  moteGeo.attributes.position.needsUpdate = true; moteGeo.attributes.color.needsUpdate = true;
+  // chains resolve once everything has landed
+  for (const c of chains) {
+    let alive = c.bodies > 0;
+    for (const f of c.members) if (f.state === 'fall') { alive = true; break; }
+    if (!alive) {
+      if (c.step >= 5 && AC && !muted) { const ch = CHORDS[chordIdx]; voice('bell', ch.pad[0] + 12, 0.6); voice('bell', ch.pad[2] + 12, 0.45); voice('bell', ch.pad[3] + 12, 0.4); }
+      chains.delete(c);
+    }
+  }
+}
+const easeOut = x => 1 - Math.pow(1 - x, 3);
+const flashMats = new Map();
+function flashMat(f) {
+  const key = f.type.key + (f.pair ? 'p' : 'h');
+  if (!flashMats.has(key)) flashMats.set(key, toon({ color: f.type.color, emissive: new THREE.Color(f.pair ? f.type.heart : '#fff1c9'), emissiveIntensity: 0.85 }));
+  return flashMats.get(key);
+}
+function settle(f) {
+  f.state = 'dissolve'; f.life = 0;
+  const ripe = f.grow >= 0.99 ? 1 : 0.5;
+  const value = f.type.value * ripe * (1 + f.hits) * (f.pair ? 2 : 1) * (f.groundHit ? 0.5 : 1);
+  emitMotes(f.pos, f.pair ? f.type.heart : f.type.petal, Math.min(40, 4 + Math.round(value * 3)));
+  addCoins(value);
+}
+function removeFruit(f) {
+  f.state = 'gone'; if (f.group.parent) f.group.parent.remove(f.group);
+  falling.splice(falling.indexOf(f), 1);
+}
+
+/* ---------- growth on the music's bar ---------- */
+function growTick() {
+  for (const b of [...blossoms]) {
+    b.age++;
+    if (b.age >= 2) {
+      tree.remove(b.spr); blossoms.splice(blossoms.indexOf(b), 1);
+      const arr = b.seg.blooms; arr.splice(arr.indexOf(b), 1);
+      if (segs.includes(b.seg)) makeFruitCluster(b.type, b.seg, b.t, 0.3);
+    }
+  }
+  if (hanging.length + blossoms.length * 2 < 46) { spawnBlossom(false); if (growRand() < 0.5) spawnBlossom(false); }
+}
+
+/* ---------- input ---------- */
+let pointerId = null, mode = null, line = [], lineLen = 0, downAt = 0, startPt = null, lastX = 0;
+let rotVel = 0, slowHold = false, slowPulse = 0, trailFade = 0, trailDim = false;
+const maxBlade = () => 0.26 * Math.max(W(), H());
+const raycaster = new THREE.Raycaster();
+
+canvas.addEventListener('pointerdown', e => {
+  if (pointerId !== null || !started) return;
+  pointerId = e.pointerId; canvas.setPointerCapture(e.pointerId);
+  startPt = { x: e.clientX, y: e.clientY }; downAt = performance.now(); lastX = e.clientX;
+  mode = e.clientY > H() * 0.84 ? 'turn' : 'pending';
+  line = [startPt]; lineLen = 0; trailDim = prunesLeft <= 0;
+});
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerId !== pointerId) return;
+  if (mode === 'turn') { const dx = e.clientX - lastX; world.rotation.y += dx * 0.008; rotVel = dx * 0.008; lastX = e.clientX; hideTurnHint(); return; }
+  const p = { x: e.clientX, y: e.clientY };
+  if (mode === 'pending' && Math.hypot(p.x - startPt.x, p.y - startPt.y) > 10) { mode = 'swipe'; slowHold = true; }
+  if (mode === 'swipe') {
+    const last = line[line.length - 1]; const d = Math.hypot(p.x - last.x, p.y - last.y);
+    if (d < 3) return;
+    if (lineLen + d > maxBlade()) {
+      const k = (maxBlade() - lineLen) / d; if (k > 0.05) { line.push({ x: last.x + (p.x - last.x) * k, y: last.y + (p.y - last.y) * k }); lineLen = maxBlade(); }
+      return;
+    }
+    line.push(p); lineLen += d;
+  }
+});
+function endPointer(e, cancelled) {
+  if (e.pointerId !== pointerId) return;
+  pointerId = null; slowHold = false;
+  if (mode === 'swipe' && !cancelled) {
+    const end = line[line.length - 1];
+    const backToStart = Math.hypot(end.x - startPt.x, end.y - startPt.y) < 24 && lineLen > 60;
+    if (!backToStart) performCut(line); else line = [];
+    trailFade = 1;
+  } else if (mode === 'pending' && !cancelled && performance.now() - downAt < 400) {
+    tryPick(e.clientX, e.clientY);
+  }
+  mode = null;
+}
+canvas.addEventListener('pointerup', e => endPointer(e, false));
+canvas.addEventListener('pointercancel', e => endPointer(e, true));
+
+function tryPick(x, y) {
+  raycaster.setFromCamera({ x: x / W() * 2 - 1, y: -(y / H()) * 2 + 1 }, camera);
+  const bodies = hanging.map(f => f.body);
+  const hit = raycaster.intersectObjects(bodies, false)[0];
+  let f = hit && hit.object.userData.fruit;
+  if (!f) { // forgiving touch: nearest fruit within 26px
+    tree.updateMatrixWorld(true); const s = {}; let best = 26;
+    for (const h of hanging) { toScreen(h.pos, s); const d = Math.hypot(s.x - x, s.y - y); if (d < best) { best = d; f = h; } }
+  }
+  if (!f) return;
+  const arr = f.seg.fruits; arr.splice(arr.indexOf(f), 1);
+  hanging.splice(hanging.indexOf(f), 1); falling.push(f);
+  f.state = 'picked'; f.life = 0; f.seg = null;
+  const ripe = f.grow >= 0.99 ? 1 : 0.5;
+  emitMotes(f.pos, f.type.petal, 5);
+  voice(f.type.voice, SCALE[CHORDS[chordIdx].start + 2], 0.45);
+  addCoins(f.type.value * ripe);
+}
+let turnHintShown = true;
+function hideTurnHint() { if (turnHintShown) { turnHintShown = false; document.getElementById('turnHint').style.opacity = '0'; } }
+
+function drawTrail() {
+  const w = W(), h = H(); tctx.clearRect(0, 0, w, h);
+  const alpha = pointerId !== null && mode === 'swipe' ? 1 : trailFade;
+  if (alpha <= 0 || line.length < 2) return;
+  tctx.lineCap = 'round'; tctx.lineJoin = 'round';
+  const col = trailDim ? '200,190,210' : '255,244,214';
+  tctx.strokeStyle = `rgba(${col},${0.25 * alpha})`; tctx.lineWidth = 12; strokeLine();
+  tctx.strokeStyle = `rgba(${col},${0.95 * alpha})`; tctx.lineWidth = 2.5; strokeLine();
+  // remaining blade length: a small marker at the tip
+  if (pointerId !== null) {
+    const end = line[line.length - 1], left = 1 - lineLen / maxBlade();
+    tctx.fillStyle = `rgba(${col},${0.9})`; tctx.beginPath(); tctx.arc(end.x, end.y, 3 + 5 * left, 0, Math.PI * 2); tctx.fill();
+  }
+  function strokeLine() { tctx.beginPath(); tctx.moveTo(line[0].x, line[0].y); for (const p of line) tctx.lineTo(p.x, p.y); tctx.stroke(); }
+}
+
+/* ---------- loop ---------- */
+let started = false, timeScale = 1, acc = 0, last = performance.now(), clockT = 0;
+function loop(now) {
+  const rdt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (slowPulse > 0) slowPulse -= rdt;
+  const target = slowHold ? 0.2 : (slowPulse > 0 ? 0.35 : 1);
+  timeScale += (target - timeScale) * Math.min(1, rdt * 10);
+  const dt = rdt * timeScale;
+  clockT += dt;
+  acc += dt;
+  let n = 0; while (acc >= STEP && n < 12) { physics(STEP); acc -= STEP; n++; }
+  if (pointerId === null || mode !== 'turn') { world.rotation.y += rotVel; rotVel *= 0.92; }
+  if (AC) while (barEvents.length && barEvents[0] <= AC.currentTime) { barEvents.shift(); growTick(); }
+  frameUpdate(dt, dt, clockT);
+  if (trailFade > 0 && pointerId === null) trailFade = Math.max(0, trailFade - rdt * 2.5);
+  drawTrail();
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+
+/* ---------- buttons ---------- */
+let treeSeed = 3;
+document.getElementById('regrow').addEventListener('click', () => {
+  treeSeed++; genTree(treeSeed); coins = 0; rent = 30; season = 0; prunesLeft = PRUNES; updateHud();
+});
+document.getElementById('mute').addEventListener('click', () => {
+  muted = !muted; if (master) master.gain.value = muted ? 0 : 0.8;
+  document.getElementById('waves').style.opacity = muted ? '0.15' : '1';
+  document.getElementById('mute').setAttribute('aria-label', muted ? 'Turn sound on' : 'Mute sound');
+});
+document.getElementById('begin').addEventListener('click', () => {
+  try { initAudio(); } catch (err) { /* sound is optional */ }
+  started = true; document.getElementById('start').classList.add('gone');
+});
+
+resize();
+genTree(treeSeed);
+updateHud();
+requestAnimationFrame(loop);
+window.__orchard = { performCut, get hanging() { return hanging; }, get falling() { return falling; }, get pieces() { return pieces; }, get coins() { return coins; }, toScreen, tree };
+})();
+</script>

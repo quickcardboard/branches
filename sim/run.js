@@ -3,7 +3,7 @@ const G = require('./game');
 const { ITEMS } = G;
 const VARS = Object.keys(G.BASE_TYPES);
 const SEASONS = 12;
-const targetOf = s => 40 * Math.pow(1.5, s - 1);
+const targetOf = s => 40 * Math.pow(+(process.env.GROWTH || 1.4), s - 1);
 
 // ---------------- bots ----------------
 function bestCut(g, flags) {
@@ -118,15 +118,26 @@ const POLICIES = {
   lonely:  (g, o) => ({ lonely: 9, rain: 8, birdfeeder: 7, gilded: 6, firstlight: 5 })[o.k] || 0,
   bonsai:  (g, o) => ({ bonsaiwire: 10, sparse: 9, longreach: 7, heartwood: 6, fertiliser: 5, rain: 2 })[o.k] || 0,
 };
+const BASE_PAY = +(process.env.BASE || 4), CART = process.env.CART || 'packs';
 function shop(g, policy) {
-  const win = g.season % 4 === 0 ? 5 : 3;
+  const win = g.season % 4 === 0 ? BASE_PAY + 2 : BASE_PAY;
   g.coins += win + g.lastPrunes + Math.min(5, Math.floor(g.coins / 5)) + (G.has(g, 'birdfeeder') ? g.lastDiscards : 0);
-  const offer = offers(g, 4);
+  let offer = offers(g, 4);
+  if (CART === 'packs') {
+    const singles = offers(g, 2);
+    const toolPack = offers(g, 8).filter(o => ITEMS[o.k].kind === 'tool').slice(0, 3);
+    const anyPack = offers(g, 3);
+    const best = list => list.slice().sort((a, b) => POLICIES[policy](g, b) - POLICIES[policy](g, a))[0];
+    offer = [...singles];
+    if (toolPack.length) offer.push({ ...best(toolPack), packPrice: 6 });
+    if (anyPack.length) offer.push({ ...best(anyPack), packPrice: 5 });
+  }
   offer.sort((a, b) => POLICIES[policy](g, b) - POLICIES[policy](g, a));
   for (const o of offer) {
     if (POLICIES[policy](g, o) <= 0 && policy !== 'random') continue;
     if (policy === 'random' && g.R() < 0.3) continue;
-    if (ITEMS[o.k].price <= g.coins && !(ITEMS[o.k].kind === 'tool' && g.tools.length >= 5)) buy(g, o);
+    const price = o.packPrice || ITEMS[o.k].price;
+    if (price <= g.coins && !(ITEMS[o.k].kind === 'tool' && g.tools.length >= 5)) { buy(g, o); g.coins += ITEMS[o.k].price - price; }
   }
 }
 function run(seed, bot, policy, start = []) {

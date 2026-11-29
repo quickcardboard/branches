@@ -46,8 +46,12 @@ body {
 #seasons i.on { background: var(--jar-light); }
 .jar-meta { display: grid; gap: 5px; }
 #coinText { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--ink-soft); letter-spacing: .02em; }
+#chainHud { position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 58px); display: flex; justify-content: center; gap: 10px; align-items: baseline; pointer-events: none; opacity: 0; transition: opacity .4s; font-variant-numeric: tabular-nums; }
+#chainHud.on { opacity: 1; }
+#chainMult { font-family: var(--font-display); font-size: 18px; color: var(--jar-light); }
+#chainSum { font-size: 13px; color: var(--ink-soft); }
 #toast {
-  position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 64px);
+  position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 92px);
   display: grid; justify-items: center; gap: 2px; pointer-events: none; opacity: 0;
   text-shadow: 0 1px 8px rgba(30, 22, 50, .6);
 }
@@ -115,7 +119,7 @@ body {
       <path d="M8 7h14v3c4 2 6 6 6 11v8c0 3-2 5-5 5H7c-3 0-5-2-5-5v-8c0-5 2-9 6-11z" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
       <rect x="7" y="3" width="16" height="4" rx="1.5" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
     </svg>
-    <div class="jar-meta"><span id="coinText">0 / 50</span><div id="seasons" aria-label="Seasons paid"></div></div>
+    <div class="jar-meta"><span id="coinText">0 / 60</span><div id="seasons" aria-label="Seasons paid"></div></div>
   </div>
   <div class="cluster">
     <svg class="shears" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
@@ -131,8 +135,9 @@ body {
   </div>
 </div>
 
+<div id="chainHud"><span id="chainMult"></span><span id="chainSum"></span></div>
 <div id="toast" aria-live="polite"></div>
-<div id="ver">v3</div>
+<div id="ver">v4</div>
 <div id="turn"><span id="turnHint">drag the ground to turn and tilt</span></div>
 
 <div id="start">
@@ -140,10 +145,11 @@ body {
     <h1>Orchard</h1>
     <p>A prototype of the cut. The tree keeps growing; blossoms tell you what fruit is coming.</p>
     <ul>
-      <li><b>Swipe</b> across branches to prune</li>
-      <li><b>Tap</b> a fruit to pick it</li>
+      <li><b>Swipe</b> across branches to prune; lit wood will fall</li>
+      <li>Cut a twig and its fruit falls free and combos</li>
+      <li>Same fruit hitting same fruit multiplies</li>
+      <li><b>Tap</b> a fruit to pick it (base value only)</li>
       <li><b>Drag</b> along the ground to turn and tilt</li>
-      <li>Small, precise cuts are worth the most</li>
     </ul>
     <button id="begin">Begin, with sound</button>
     <p>or just touch the tree</p>
@@ -247,10 +253,10 @@ const withOutline = (mesh) => { const o = new THREE.Mesh(mesh.geometry, OUTLINE)
 
 /* ---------- fruit varieties ---------- */
 const TYPES = {
-  sunapple:    { color: 0xf26b3e, emissive: 0x3a1206, petal: '#fff3ea', heart: '#ffb08a', r: 0.17, mass: 1.2, value: 1, voice: 'piano',   weight: 4, cluster: 1, shape: [1, 0.92, 1] },
-  glowpear:    { color: 0x5b9ff0, emissive: 0x0f3477, petal: '#d5ebff', heart: '#7fb2ff', r: 0.19, mass: 2.2, value: 2, voice: 'bell',    weight: 2, cluster: 1, shape: [0.86, 1.18, 0.86] },
-  bellberry:   { color: 0xff80b4, emissive: 0x4a0f2a, petal: '#ffb3d2', heart: '#ff6fa8', r: 0.085, mass: 0.4, value: 1, voice: 'celesta', weight: 3, cluster: 3, shape: [1, 1, 1] },
-  embercherry: { color: 0xe02a42, emissive: 0x6a0812, petal: '#ff8a76', heart: '#ffd27a', r: 0.1, mass: 0.6, value: 1, voice: 'kalimba', weight: 2, cluster: 2, shape: [1, 1, 1] },
+  sunapple:    { color: 0xf26b3e, emissive: 0x3a1206, petal: '#fff3ea', heart: '#ffb08a', r: 0.17, mass: 1.2, value: 4, kin: 1, voice: 'piano',   weight: 4, cluster: 1, shape: [1, 0.92, 1] },
+  glowpear:    { color: 0x5b9ff0, emissive: 0x0f3477, petal: '#d5ebff', heart: '#7fb2ff', r: 0.21, mass: 2.4, value: 8, kin: 2, voice: 'bell',    weight: 2, cluster: 1, shape: [0.86, 1.18, 0.86] },
+  bellberry:   { color: 0xff80b4, emissive: 0x4a0f2a, petal: '#ffb3d2', heart: '#ff6fa8', r: 0.085, mass: 0.4, value: 1, kin: 0.25, voice: 'celesta', weight: 3, cluster: 3, shape: [1, 1, 1] },
+  embercherry: { color: 0xe02a42, emissive: 0x6a0812, petal: '#ff8a76', heart: '#ffd27a', r: 0.1, mass: 0.6, value: 2, kin: 0.5, voice: 'kalimba', weight: 2, cluster: 2, shape: [1, 1, 1] },
 };
 const POUCH = Object.keys(TYPES);
 for (const k of POUCH) {
@@ -517,7 +523,7 @@ function makeFruit(type, seg, t, attach, grow) {
   const pos = fruitCenter(type, attach);
   group.position.copy(pos); group.scale.setScalar(grow);
   tree.add(group);
-  const f = { type, seg, t, group, body, pos, vel: new V3(), state: 'hang', grow, hits: 0, pair: false, chain: null,
+  const f = { id: FID++, type, seg, t, group, body, pos, vel: new V3(), state: 'hang', grow, hits: 0, pair: false, chain: null,
               flash: 0, rest: 0, life: 0, sway: growRand() * 6.28, cool: 0, kind: 'pick' };
   body.userData.fruit = f;
   seg.fruits.push(f); hanging.push(f);
@@ -614,48 +620,89 @@ function leafChime() {
 }
 
 /* ---------- chains and scoring ---------- */
-let coins = 0, rent = 50, season = 0, prunesLeft = 6;
+let coins = 0, rent = 60, season = 0, prunesLeft = 6;
 const PRUNES = 6;
+// Every number here is a tuning value that items will change later.
+const TUNE = {
+  mismatch: 0.5,
+  unripe: 0.25,
+  hands: { 'Kin streak': 2, 'Bunch': 1.5, 'Medley': 3, 'Cascade': 2, 'Clean drop': 1.5 },
+};
 const chains = new Set();
-function newChain(prec = 1) {
-  const c = { step: 0, members: new Set(), bodies: 0, knocked: false, knocks: 0, prec, sum: 0, landed: [], hands: [] };
-  chains.add(c); return c;
+const chainLog = [];
+let FID = 0, liveChain = null, chainHudTimer = null;
+function newChain(baseOnly = false) {
+  const c = { step: 0, members: new Set(), bodies: 0, mult: 1, streak: 0, sumFree: 0, sumBase: 0, landed: [],
+              hands: new Set(), baseOnly, berries: 0, types: new Set(), pairsSeen: new Set(), knocked: false, done: false };
+  chains.add(c); liveChain = c; return c;
 }
-function chainEvent(f, kind, other) {
-  const c = f.chain; if (!c) return;
-  if (f.cool > 0 && kind !== 'pair') return;
-  f.cool = 0.12; c.step++; f.hits++; f.flash = 1;
-  if (kind === 'pair') { chainNote(f, c); chainNote(f, c, 2); }
-  else chainNote(f, c);
-  if (kind === 'knock' && !c.knocked) { c.knocked = true; slowPulse = 0.45; }
+const fruitBase = f => f.type.value * (f.grow >= 0.99 ? 1 : TUNE.unripe);
+function chainTotal(c) {
+  let m = c.mult; for (const h of c.hands) m *= TUNE.hands[h];
+  return c.sumFree * m + c.sumBase;
 }
-// Hands are judged when a chain finishes; each multiplies the chain's total.
-const HANDS = { Pair: 2, Trio: 1.5, Medley: 1.5, Cascade: 1.5 };
-function fruitValue(f) {
-  const ripe = f.grow >= 0.99 ? 1 : 0.25;
-  return f.type.value * ripe * (1 + 0.25 * Math.min(4, f.hits)) * (f.pair ? HANDS.Pair : 1) * (f.knocked ? 1.5 : 1);
+function earnHand(c, name) {
+  if (c.baseOnly || c.hands.has(name)) return;
+  c.hands.add(name);
+  toast(name, '×' + TUNE.hands[name], true);
+  if (AC && !muted) { const ch = CHORDS[chordIdx]; voice('bell', ch.pad[0] + 12, 0.5); voice('bell', ch.pad[2] + 12, 0.4); }
+  updateChainHud(c);
+}
+// Fruit touching fruit: kin raises the multiplier, a mismatch lowers it.
+function fruitContact(a, b) {
+  const c = a.chain; if (!c || c.done) return;
+  const key = a.id < b.id ? a.id + ':' + b.id : b.id + ':' + a.id;
+  if (c.pairsSeen.has(key)) return;
+  c.pairsSeen.add(key); c.step++; a.flash = 1; b.flash = 1;
+  if (c.baseOnly) { chainNote(a, c); return; }
+  if (a.type === b.type) {
+    c.mult += a.type.kin; c.streak++; a.kin = b.kin = true;
+    chainNote(a, c); chainNote(a, c, 2);
+    if (c.streak >= 3) earnHand(c, 'Kin streak');
+  } else {
+    c.mult = Math.max(1, c.mult - TUNE.mismatch); c.streak = 0;
+    chainNote(a, c);
+  }
+  updateChainHud(c);
+}
+// A fruit scores the moment it touches the ground.
+function landFruit(f) {
+  if (f.landed) return;
+  f.landed = true;
+  const c = f.chain, v = fruitBase(f);
+  emitMotes(f.pos, f.kin ? f.type.heart : f.type.petal, Math.min(30, 3 + Math.round(v * 1.5)));
+  if (!c || c.done) { addCoins(v); return; }
+  if (c.baseOnly || f.attached) c.sumBase += v; else c.sumFree += v;
+  c.landed.push(f); c.types.add(f.type.key);
+  if (!c.baseOnly && !f.attached) {
+    if (f.type.key === 'bellberry') c.berries++;
+    if (c.berries >= 6) earnHand(c, 'Bunch');
+    if (POUCH.every(k => c.landed.some(g => !g.attached && g.type.key === k))) earnHand(c, 'Medley');
+  }
+  updateChainHud(c);
 }
 function resolveChain(c) {
-  const hands = [];
-  if (c.landed.some(f => f.pair)) hands.push('Pair');
-  const counts = {}; for (const f of c.landed) counts[f.type.key] = (counts[f.type.key] || 0) + 1;
-  if (Object.values(counts).some(n => n >= 3)) hands.push('Trio');
-  if (Object.keys(counts).length >= 3) hands.push('Medley');
-  if (c.knocks >= 3) hands.push('Cascade');
-  let mult = c.prec;
-  for (const h of hands) if (h !== 'Pair') mult *= HANDS[h];
-  const total = Math.round(c.sum * mult * 10) / 10;
-  chainLog.push({ prec: c.prec, sum: c.sum, hands, total });
+  c.done = true;
+  const free = c.landed.filter(f => !f.attached);
+  if (!c.baseOnly && free.length >= 3 && c.landed.every(f => !f.attached && f.grow >= 0.99)) c.hands.add('Clean drop');
+  const total = Math.round(chainTotal(c) * 10) / 10;
+  chainLog.push({ mult: c.mult, sumFree: c.sumFree, sumBase: c.sumBase, hands: [...c.hands], total });
   if (total > 0) {
     addCoins(total);
-    const precWord = c.prec >= 2 ? 'Clean cut' : c.prec < 1 ? 'Rough cut' : '';
-    toast([precWord, ...hands].filter(Boolean).join(' · '), '+' + fmt(total), hands.length >= 2 || total >= 15);
+    toast([...c.hands].join(' · '), '+' + fmt(total), c.hands.size >= 2);
   }
-  if ((hands.length || c.step >= 5) && AC && !muted) { const ch = CHORDS[chordIdx]; voice('bell', ch.pad[0] + 12, 0.6); voice('bell', ch.pad[2] + 12, 0.45); if (hands.length > 1) voice('bell', ch.pad[3] + 12, 0.4); }
+  if (liveChain === c) { updateChainHud(c, true); }
 }
-const chainLog = [];
 const fmt = n => (Math.round(n * 10) / 10).toString();
-let toastTimer = null;
+function updateChainHud(c, final) {
+  if (c !== liveChain) return;
+  const el = document.getElementById('chainHud');
+  document.getElementById('chainMult').textContent = c.baseOnly ? 'picked' : '×' + fmt(c.mult * [...c.hands].reduce((m, h) => m * TUNE.hands[h], 1));
+  document.getElementById('chainSum').textContent = fmt(chainTotal(c));
+  el.classList.add('on');
+  clearTimeout(chainHudTimer);
+  if (final) chainHudTimer = setTimeout(() => el.classList.remove('on'), 1400);
+}
 function toast(title, amount, big) {
   const el = document.getElementById('toast');
   el.innerHTML = (title ? `<span class="hand">${title}</span>` : '') + `<span class="amt">${amount}</span>`;
@@ -731,113 +778,166 @@ function distToPolyline(pt, line) {
     const a = line[i], b = line[i + 1], dx = b.x - a.x, dy = b.y - a.y;
     const l2 = dx * dx + dy * dy || 1;
     const t = clamp(((pt.x - a.x) * dx + (pt.y - a.y) * dy) / l2, 0, 1);
-    const ex = a.x + dx * t - pt.x, ey = a.y + dy * t - pt.y;
-    best = Math.min(best, Math.hypot(ex, ey));
+    best = Math.min(best, Math.hypot(a.x + dx * t - pt.x, a.y + dy * t - pt.y));
   }
   return best;
 }
-const MAX_SHEAR_R = 0.045; // shears only cut thin branches; main limbs and the trunk are too thick
+// Wood budget: total branch radius one swipe can cut through, front to back.
+const WOOD_BUDGET = 0.13, STEM_COST = 0.004;
+function subtreeOf(s) { const out = [s], st = [...s.children]; while (st.length) { const x = st.pop(); out.push(x); st.push(...x.children); } return out; }
+function isAncestor(a, b) { let p = b.parent; while (p) { if (p === a) return true; p = p.parent; } return false; }
+// does cut p (on a branch) already bring down fruit f?
+function cutCarries(p, f) { return f.seg && ((f.seg === p.s && f.t > p.t) || isAncestor(p.s, f.seg)); }
 
-// Precision: the fewer fruit a cut carries down, the more each is worth.
-function precisionOf(carried) { return carried <= 2 ? 2 : carried <= 4 ? 1.25 : 0.5; }
-function countFruitBeyond(s, t) {
-  let n = s.fruits.filter(f => f.t > t).length;
-  const stack = [...s.children];
-  while (stack.length) { const x = stack.pop(); n += x.fruits.length; stack.push(...x.children); }
-  return n;
-}
-
-function performCut(line) {
-  if (prunesLeft <= 0 || line.length < 2) return false;
+function planCut(line) {
+  if (line.length < 2) return null;
   tree.updateMatrixWorld(true); camera.updateMatrixWorld();
-  // one cut per swipe: whatever the blade crosses closest to the player
-  const A = {}, B = {}, sp = {};
-  let best = null;
+  const A = {}, B = {}, sp = {}, hits = [];
   for (const s of segs) {
-    if (s.g < 0.6) continue;
+    if (s.depth === 0 || s.g < 0.6) continue;           // the trunk cannot be cut
     toScreen(s.a, A); toScreen(s.b, B);
     for (let i = 0; i < line.length - 1; i++) {
       const t = segIntersect(A, B, line[i], line[i + 1]);
-      if (t === null || s.radiusAt(t) > MAX_SHEAR_R) continue;
-      const z = A.z + (B.z - A.z) * t;
-      if (!best || z < best.z) best = { kind: 'branch', s, t: clamp(t, 0.04, 0.96), z };
+      if (t === null) continue;
+      hits.push({ kind: 'branch', s, t: clamp(t, 0.04, 0.96), z: A.z + (B.z - A.z) * t, cost: s.radiusAt(t) });
       break;
     }
   }
   for (const f of hanging) {
-    const top = f.pos.clone().add(new V3(0, f.type.r * f.grow * 1.3, 0));
-    toScreen(top, sp);
-    if (distToPolyline(sp, line) < 14 && (!best || sp.z < best.z)) best = { kind: 'stem', f, z: sp.z };
+    toScreen(f.pos.clone().add(new V3(0, f.type.r * f.grow * 1.3, 0)), sp);
+    if (distToPolyline(sp, line) < 12) hits.push({ kind: 'stem', f, z: sp.z, cost: STEM_COST });
   }
-  if (!best) return false;
+  hits.sort((a, b) => a.z - b.z);
+  const plan = []; let used = 0, jammed = null;
+  for (const h of hits) {
+    if (h.kind === 'branch' && plan.some(p => p.kind === 'branch' && (p.s === h.s || isAncestor(p.s, h.s)))) continue;
+    if (h.kind === 'stem' && plan.some(p => p.kind === 'branch' && cutCarries(p, h.f))) continue;
+    // a cut nearer the trunk replaces cuts it would bring down anyway
+    let refund = 0;
+    const replaced = h.kind === 'branch' ? plan.filter(p => (p.kind === 'branch' && isAncestor(h.s, p.s)) || (p.kind === 'stem' && cutCarries(h, p.f))) : [];
+    for (const p of replaced) refund += p.cost;
+    if (used - refund + h.cost > WOOD_BUDGET) { jammed = h; break; }
+    for (const p of replaced) plan.splice(plan.indexOf(p), 1);
+    used += h.cost - refund; plan.push(h);
+  }
+  for (const p of plan) {
+    if (p.kind === 'stem') { p.free = [p.f]; p.attached = []; p.segs = []; continue; }
+    const sub = subtreeOf(p.s), fruits = [];
+    for (const x of sub) for (const f of x.fruits) if (x !== p.s || f.t > p.t) fruits.push(f);
+    p.segs = sub;
+    p.twig = sub.every(x => x.children.length <= 1);      // no forks: fruit falls free
+    p.free = p.twig ? fruits : []; p.attached = p.twig ? [] : fruits;
+  }
+  return { plan, used, jammed };
+}
+
+function performCut(line) {
+  if (prunesLeft <= 0) return false;
+  const r = planCut(line);
+  if (!r || !r.plan.length) return false;
   prunesLeft--; updateHud();
-  const chain = newChain();
-  const carried = best.kind === 'stem' ? 1 : countFruitBeyond(best.s, best.t);
-  chain.prec = precisionOf(carried);
-  if (best.kind === 'branch') cutAt(best.s, best.t, chain);
-  else { best.f.carried = true; detachFruit(best.f, chain, new V3()); }
-  // the cut itself tells you how clean it was
-  if (chain.prec >= 2) voice('bell', SCALE[CHORDS[chordIdx].start + 5], 0.55);
-  else if (chain.prec >= 1.25) voice('kalimba', SCALE[CHORDS[chordIdx].start + 2], 0.5);
-  else voice('thud', SCALE[0], 0.9);
+  const chain = newChain(false);
+  let limb = false;
+  for (const p of r.plan) {
+    if (p.kind === 'stem') { if (p.f.state === 'hang') detachFruit(p.f, chain, new V3()); }
+    else { cutAt(p.s, p.t, chain, p.twig); if (!p.twig) limb = true; }
+  }
+  if (limb) voice('thud', SCALE[0], 0.9); else voice('bell', SCALE[CHORDS[chordIdx].start + 5], 0.45);
+  updateChainHud(chain);
   return true;
 }
 
-function cutAt(s, t, chain) {
-  if (s.g < 1) { s.setGrow(1); growing.splice(growing.indexOf(s), 1); }
+function cutAt(s, t, chain, twig) {
+  if (s.g < 1) { s.setGrow(1); const gi = growing.indexOf(s); if (gi >= 0) growing.splice(gi, 1); }
   const c = s.a.clone().lerp(s.b, t), rc = s.radiusAt(t);
-  // the part beyond the cut becomes a new segment that falls
   const piece = new THREE.Group(); world.add(piece);
   const rem = new Seg(c.clone(), s.b.clone(), rc, s.r1, s.depth, null, piece);
   rem.children = s.children; rem.children.forEach(ch => ch.parent = rem);
   rem.clumps = s.clumps; s.clumps = [];
   s.children = []; s.b = c; s.r1 = rc; s.rebuild();
-  // fruit and blossoms beyond the cut move to the remainder
   for (const f of [...s.fruits]) if (f.t > t) { s.fruits.splice(s.fruits.indexOf(f), 1); rem.fruits.push(f); f.seg = rem; }
   for (const b of [...s.blooms]) if (b.t > t) { s.blooms.splice(s.blooms.indexOf(b), 1); rem.blooms.push(b); }
-  // collect the subtree
-  const sub = []; const stack = [rem];
-  while (stack.length) { const x = stack.pop(); sub.push(x); stack.push(...x.children); }
-  const subSet = new Set(sub);
+  const sub = subtreeOf(rem), subSet = new Set(sub);
   segs = segs.filter(x => !subSet.has(x));
   for (const x of sub) { const gi = growing.indexOf(x); if (gi >= 0) { x.setGrow(1); growing.splice(gi, 1); } }
   for (const bd of [...buds]) if (subSet.has(bd.seg)) { tree.remove(bd.spr); buds.splice(buds.indexOf(bd), 1); }
-  // center of mass
   const com = new V3(); let mass = 0;
   for (const x of sub) { const m = x.a.distanceTo(x.b) * (x.r0 * x.r0 + x.r1 * x.r1) + 0.002; com.addScaledVector(x.a.clone().add(x.b).multiplyScalar(0.5), m); mass += m; }
   com.multiplyScalar(1 / mass);
-  // move meshes into the piece group, in world-group coordinates
-  piece.position.copy(com).applyAxisAngle(UP, 0); // tree has no own transform; world holds rotation
-  const local = [];
+  piece.position.copy(com);
+  const local = [], carried = [];
   for (const x of sub) {
     if (x !== rem) { tree.remove(x.mesh); piece.add(x.mesh); }
     x.mesh.position.sub(com);
     local.push({ a: x.a.clone().sub(com), b: x.b.clone().sub(com), r: (x.r0 + x.r1) / 2 });
-    for (const m of x.clumps) { tree.remove(m); piece.add(m); m.position.sub(com); clumps.splice(clumps.indexOf(m), 1);
-      const r = m.geometry.parameters.radius * 0.7; local.push({ a: m.position.clone(), b: m.position.clone(), r }); }
+    for (const m of x.clumps) {
+      tree.remove(m); piece.add(m); m.position.sub(com); clumps.splice(clumps.indexOf(m), 1);
+      local.push({ a: m.position.clone(), b: m.position.clone(), r: m.geometry.parameters.radius * 0.7 });
+    }
     for (const b of x.blooms) removeBlossom(b, true);
     x.blooms = [];
-    for (const f of [...x.fruits]) { f.carried = true; detachFruit(f, chain, new V3()); }
+    for (const f of [...x.fruits]) {
+      if (twig) { detachFruit(f, chain, new V3()); continue; }
+      // fruit rides the falling limb and scores base value when it lands
+      hanging.splice(hanging.indexOf(f), 1); x.fruits.splice(x.fruits.indexOf(f), 1);
+      tree.remove(f.group); piece.add(f.group); f.group.position.sub(com);
+      f.state = 'carried'; f.attached = true; f.chain = chain; f.seg = null; chain.members.add(f); carried.push(f);
+    }
   }
   let ext = 0; for (const l of local) ext = Math.max(ext, l.a.length(), l.b.length());
   const inertia = mass * Math.max(0.05, ext * ext) / 3;
-  // a little spin from the cut, deterministic
   const side = Math.sign(com.x - c.x) || 1;
-  pieces.push({ group: piece, pos: com.clone(), quat: new THREE.Quaternion(), vel: new V3(0, 0.2, 0), ang: new V3(0, 0, -side * 0.6),
-                local, mass, inertia, rest: 0, sink: 0, chain, ground: false });
+  pieces.push({ group: piece, pos: com.clone(), quat: new THREE.Quaternion(), vel: new V3(0, 0.1, 0), ang: new V3(0, 0, -side * 0.4),
+                local, mass, inertia, rest: 0, sink: 0, chain, ground: false, carried });
   chain.bodies++;
-  emitLeaves(c, 8);
+  emitLeaves(c, twig ? 4 : 8);
+}
+function landPiece(p) {
+  if (p.landedOnce) return;
+  p.landedOnce = true; p.chain.bodies--;
+  for (const f of p.carried) {
+    f.pos = f.group.position.clone().applyQuaternion(p.quat).add(p.pos);
+    landFruit(f);
+    p.group.remove(f.group); f.state = 'gone';
+  }
 }
 
-function knockLoose(h, chain, vel) {
-  detachFruit(h, chain, vel); h.knocked = true; chain.knocks++;
+function knockLoose(h, chain, vel, depth) {
+  detachFruit(h, chain, vel);
+  h.knocked = true; h.depth = depth;
+  if (!chain.knocked) { chain.knocked = true; slowPulse = 0.45; }
+  if (depth >= 3) earnHand(chain, 'Cascade');
 }
 function detachFruit(f, chain, vel) {
   if (f.state !== 'hang') return;
   f.state = 'fall'; f.chain = chain; chain.members.add(f); f.vel.copy(vel);
+  if (f.depth === undefined) f.depth = 0;
   if (f.seg) { const arr = f.seg.fruits; const i = arr.indexOf(f); if (i >= 0) arr.splice(i, 1); }
-  f.seg = null; f.kind = 'cut';
+  f.seg = null;
   hanging.splice(hanging.indexOf(f), 1); falling.push(f);
+}
+
+/* ---------- drop prediction (aim lines) ---------- */
+// Fruit falls close to straight down, so the first thing below it is what it hits.
+function predictDrop(f, ignore) {
+  const r = f.type.r * f.grow;
+  let best = null;
+  for (const h of hanging) {
+    if (h === f || ignore.has(h)) continue;
+    const dx = h.pos.x - f.pos.x, dz = h.pos.z - f.pos.z;
+    if (h.pos.y < f.pos.y - 0.05 && Math.hypot(dx, dz) < r + h.type.r * h.grow) {
+      if (!best || h.pos.y > best.y) best = { y: h.pos.y + h.type.r * h.grow, fruit: h };
+    }
+  }
+  for (const s of segs) {
+    for (let k = 0; k <= 6; k++) {
+      const t = k / 6, px = s.a.x + (s.b.x - s.a.x) * t, py = s.a.y + (s.b.y - s.a.y) * t, pz = s.a.z + (s.b.z - s.a.z) * t;
+      if (py < f.pos.y - r - 0.02 && Math.hypot(px - f.pos.x, pz - f.pos.z) < r + s.radiusAt(t) && (!best || py > best.y)) best = { y: py + s.radiusAt(t), fruit: null, branch: true };
+    }
+  }
+  if (!best) best = { y: 0, fruit: null };
+  best.end = new V3(f.pos.x, best.y, f.pos.z);
+  return best;
 }
 
 /* ---------- physics (fixed step, no randomness) ---------- */
@@ -849,81 +949,67 @@ function closestOnSeg(p, a, b, out) {
   out.copy(a).addScaledVector(_d, t); return t;
 }
 function physics(dt) {
-  // fruit
   for (const f of falling) {
     if (f.state !== 'fall') continue;
-    f.cool = Math.max(0, f.cool - dt);
-    f.vel.y -= G * dt * (f.type.key === 'glowpear' ? 1.05 : 1);
-    f.vel.multiplyScalar(1 - 0.08 * dt);
+    f.vel.y -= G * dt;
+    f.vel.x *= 1 - 1.6 * dt; f.vel.z *= 1 - 1.6 * dt;   // falls close to straight down
     f.pos.addScaledVector(f.vel, dt);
     const r = f.type.r * f.grow;
-    // static branches
     for (const s of segs) {
       const t = closestOnSeg(f.pos, s.a, s.b, _cp);
-      const rr = r + s.radiusAt(t);
-      const d2 = f.pos.distanceToSquared(_cp);
+      const rr = r + s.radiusAt(t), d2 = f.pos.distanceToSquared(_cp);
       if (d2 < rr * rr) {
         const d = Math.sqrt(d2) || 1e-4; _n.copy(f.pos).sub(_cp).multiplyScalar(1 / d);
         f.pos.copy(_cp).addScaledVector(_n, rr);
         const vn = f.vel.dot(_n);
-        if (vn < 0) { f.vel.addScaledVector(_n, -(1.45) * vn); if (-vn > 1.2) chainEvent(f, 'bounce'); }
+        if (vn < 0) { f.vel.addScaledVector(_n, -1.2 * vn); if (-vn > 1.5 && f.cool <= 0) { f.cool = 0.2; voice('chime', SCALE[2 + (f.id % 4)], 0.25); } }
       }
     }
-    // knock ripe fruit off the tree; unripe fruit holds on and deflects
+    f.cool = Math.max(0, f.cool - dt);
     for (const h of [...hanging]) {
-      const rr = r + h.type.r * h.grow; const d2 = f.pos.distanceToSquared(h.pos);
-      if (d2 < rr * rr) {
-        const d = Math.sqrt(d2) || 1e-4; _n.copy(h.pos).sub(f.pos).multiplyScalar(1 / d);
-        if (h.grow < 1) {
-          f.pos.copy(h.pos).addScaledVector(_n, -rr);
-          const vn = f.vel.dot(_n); if (vn > 0) f.vel.addScaledVector(_n, -1.4 * vn);
-          h.flash = 0.6; continue;
-        }
-        const push = Math.max(0.8, f.vel.dot(_n)) * (f.type.mass / (f.type.mass + h.type.mass)) * 1.6;
-        knockLoose(h, f.chain, f.vel.clone().multiplyScalar(0.35).addScaledVector(_n, push));
-        f.vel.addScaledVector(_n, -push * 0.5);
-        chainEvent(f, 'knock'); chainEvent(h, 'knock');
+      const rr = r + h.type.r * h.grow, d2 = f.pos.distanceToSquared(h.pos);
+      if (d2 >= rr * rr) continue;
+      const d = Math.sqrt(d2) || 1e-4; _n.copy(h.pos).sub(f.pos).multiplyScalar(1 / d);
+      fruitContact(f, h);
+      if (h.grow < 1) {                                     // unripe fruit holds on: a bumper
+        f.pos.copy(h.pos).addScaledVector(_n, -rr);
+        const vn = f.vel.dot(_n); if (vn > 0) f.vel.addScaledVector(_n, -1.25 * vn);
+        continue;
       }
+      knockLoose(h, f.chain, new V3(_n.x * 0.5, Math.min(-0.4, f.vel.y * 0.45), _n.z * 0.5), (f.depth || 0) + 1);
+      f.vel.multiplyScalar(0.6);
     }
-    // ground
     const R2 = f.pos.x * f.pos.x + f.pos.z * f.pos.z;
     if (f.pos.y < r && R2 < 6.2 * 6.2) {
       f.pos.y = r;
-      if (f.vel.y < -1.2) { f.vel.y = -f.vel.y * 0.32; if (!f.groundHit) { f.groundHit = true; voice('thud', SCALE[0], 0.6); emitLeaves(f.pos, 0); } }
-      else f.vel.y = 0;
+      if (!f.landed) { landFruit(f); voice('thud', SCALE[0], 0.35); }
+      if (f.vel.y < -1.2) f.vel.y = -f.vel.y * 0.25; else f.vel.y = 0;
       f.vel.x *= 1 - 3 * dt; f.vel.z *= 1 - 3 * dt;
-    }
+    } else if (f.pos.y < -0.5 && !f.landed) landFruit(f);
   }
-  // fruit against fruit in the air
   for (let i = 0; i < falling.length; i++) {
     const f = falling[i]; if (f.state !== 'fall') continue;
     for (let j = i + 1; j < falling.length; j++) {
       const g = falling[j]; if (g.state !== 'fall') continue;
-      const rr = f.type.r * f.grow + g.type.r * g.grow; const d2 = f.pos.distanceToSquared(g.pos);
-      if (d2 < rr * rr) {
-        const d = Math.sqrt(d2) || 1e-4; _n.copy(g.pos).sub(f.pos).multiplyScalar(1 / d);
-        const overlap = rr - d, mf = f.type.mass, mg = g.type.mass;
-        f.pos.addScaledVector(_n, -overlap * mg / (mf + mg)); g.pos.addScaledVector(_n, overlap * mf / (mf + mg));
-        const rel = _w.copy(f.vel).sub(g.vel).dot(_n);
-        if (rel > 0) {
-          const j2 = (1.4 * rel) / (1 / mf + 1 / mg);
-          f.vel.addScaledVector(_n, -j2 / mf); g.vel.addScaledVector(_n, j2 / mg);
-          if (rel > 0.6 && f.pos.y > 0.3) {
-            if (f.type === g.type && !(f.pair && g.pair)) { f.pair = g.pair = true; chainEvent(f, 'pair'); g.flash = 1; g.hits++; }
-            else { chainEvent(f, 'hit'); }
-          }
-        }
+      const rr = f.type.r * f.grow + g.type.r * g.grow, d2 = f.pos.distanceToSquared(g.pos);
+      if (d2 >= rr * rr) continue;
+      const d = Math.sqrt(d2) || 1e-4; _n.copy(g.pos).sub(f.pos).multiplyScalar(1 / d);
+      const overlap = rr - d, mf = f.type.mass, mg = g.type.mass;
+      f.pos.addScaledVector(_n, -overlap * mg / (mf + mg)); g.pos.addScaledVector(_n, overlap * mf / (mf + mg));
+      const rel = _w.copy(f.vel).sub(g.vel).dot(_n);
+      if (rel > 0) {
+        const j2 = (1.2 * rel) / (1 / mf + 1 / mg);
+        f.vel.addScaledVector(_n, -j2 / mf); g.vel.addScaledVector(_n, j2 / mg);
+        if (rel > 0.5 && f.pos.y > 0.3 && !f.landed && !g.landed) fruitContact(f, g);
       }
     }
   }
-  // falling branch pieces
   for (const p of pieces) {
     if (p.sink > 0) continue;
     p.vel.y -= G * dt; p.vel.multiplyScalar(1 - 0.05 * dt);
     p.pos.addScaledVector(p.vel, dt);
     _q.set(p.ang.x * dt * 0.5, p.ang.y * dt * 0.5, p.ang.z * dt * 0.5, 0).multiply(p.quat);
     p.quat.x += _q.x; p.quat.y += _q.y; p.quat.z += _q.z; p.quat.w += _q.w; p.quat.normalize();
-    // ground contact: deepest point
     let deepest = 0, cpt = null;
     for (const l of p.local) for (const e of [l.a, l.b]) {
       _a.copy(e).applyQuaternion(p.quat).add(p.pos);
@@ -932,19 +1018,19 @@ function physics(dt) {
     }
     if (cpt) {
       p.pos.y += deepest; p.ground = true;
+      landPiece(p);
       const rc = cpt.sub(p.pos);
       const vp = _w.copy(p.ang).cross(rc).add(p.vel);
       if (vp.y < 0) {
         const rxn = new V3().copy(rc).cross(UP);
-        const j = -(1.25) * vp.y / (1 / p.mass + rxn.lengthSq() / p.inertia);
+        const j = -(1.2) * vp.y / (1 / p.mass + rxn.lengthSq() / p.inertia);
         p.vel.y += j / p.mass;
         p.ang.addScaledVector(rxn, j / p.inertia);
         if (vp.y < -1.5 && !p.thudded) { p.thudded = true; voice('thud', SCALE[2], 0.8); emitLeaves(cpt.add(p.pos), 6); }
       }
       p.vel.x *= 1 - 2.5 * dt; p.vel.z *= 1 - 2.5 * dt; p.ang.multiplyScalar(1 - 2.2 * dt);
     }
-    // sweep fruit still on the tree
-    for (const h of [...hanging]) {
+    for (const h of [...hanging]) {                          // a falling limb sweeps ripe fruit loose
       if (h.grow < 1) continue;
       for (const l of p.local) {
         _a.copy(l.a).applyQuaternion(p.quat).add(p.pos); _b.copy(l.b).applyQuaternion(p.quat).add(p.pos);
@@ -952,9 +1038,8 @@ function physics(dt) {
         const rr = l.r + h.type.r * h.grow;
         if (h.pos.distanceToSquared(_cp) < rr * rr) {
           _n.copy(h.pos).sub(_cp).normalize();
-          const vAt = _w.copy(p.ang).cross(_cp.clone().sub(p.pos)).add(p.vel);
-          knockLoose(h, p.chain, vAt.clone().multiplyScalar(0.8).addScaledVector(_n, 0.9));
-          chainEvent(h, 'knock');
+          knockLoose(h, p.chain, new V3(_n.x * 0.6, Math.min(-0.3, p.vel.y * 0.5), _n.z * 0.6), 1);
+          chainNote(h, p.chain);
           break;
         }
       }
@@ -964,11 +1049,9 @@ function physics(dt) {
 
 /* ---------- per-frame updates ---------- */
 function frameUpdate(dt, rdt, time) {
-  // fruit life: ripen, settle, dissolve
   for (const f of hanging) {
     if (f.grow < 1) { f.grow = Math.min(1, f.grow + rdt / 9); f.group.scale.setScalar(f.grow); }
     f.group.rotation.z = Math.sin(time * 1.3 + f.sway) * 0.05;
-    f.flash = Math.max(0, f.flash - rdt * 2);
   }
   for (const f of [...falling]) {
     f.group.position.copy(f.pos);
@@ -980,16 +1063,14 @@ function frameUpdate(dt, rdt, time) {
       if (onGround && f.vel.lengthSq() < 0.05) f.rest += rdt; else f.rest = 0;
       f.life += rdt;
       if (f.rest > 0.45 || f.life > 9) settle(f);
-      if (f.pos.y < -3) { removeFruit(f); }
-    } else if (f.state === 'dissolve' || f.state === 'picked') {
+      if (f.pos.y < -3) { landFruit(f); removeFruit(f); }
+    } else if (f.state === 'dissolve') {
       f.life += rdt;
       const k = clamp(f.life / 0.6, 0, 1);
-      if (f.state === 'picked') f.pos.y += rdt * 1.2;
       f.group.scale.setScalar(f.grow * (1 - k));
       if (k >= 1) removeFruit(f);
     }
   }
-  // pieces
   for (const p of [...pieces]) {
     p.group.position.copy(p.pos); p.group.quaternion.copy(p.quat);
     if (p.sink > 0) {
@@ -999,7 +1080,7 @@ function frameUpdate(dt, rdt, time) {
     }
     const moving = p.vel.lengthSq() + p.ang.lengthSq() * 0.2;
     if (p.ground && moving < 0.08) p.rest += rdt; else p.rest = 0;
-    if (p.rest > 1.1 || p.pos.y < -3) { p.sink = 0.001; p.chain.bodies--; emitLeaves(p.pos, 4); }
+    if (p.rest > 1.1 || p.pos.y < -3) { landPiece(p); p.sink = 0.001; emitLeaves(p.pos, 4); }
   }
   // live growth: branches, buds, blossoms, fruit
   updateGrowth(dt, time);
@@ -1014,9 +1095,7 @@ function frameUpdate(dt, rdt, time) {
       if (segs.includes(b.seg)) for (const at of b.attaches) makeFruit(b.type, b.seg, b.t, at, 0.3);
     }
   }
-  // foliage sway
   for (const m of clumps) m.rotation.z = Math.sin(time * 0.9 + m.userData.phase) * 0.035;
-  // falling leaves
   for (const L of [...leafBits]) {
     L.t += rdt;
     if (!L.landed) {
@@ -1029,7 +1108,6 @@ function frameUpdate(dt, rdt, time) {
       if (L.t > 3.2) { world.remove(L.mesh); leafBits.splice(leafBits.indexOf(L), 1); }
     }
   }
-  // motes
   for (let i = 0; i < MOTES; i++) {
     const m = motes[i];
     if (m.life > 0) { m.life -= rdt; m.v.y += rdt * 0.4; m.p.addScaledVector(m.v, rdt); }
@@ -1038,29 +1116,27 @@ function frameUpdate(dt, rdt, time) {
     moteCol[i * 3] = m.c.r * a; moteCol[i * 3 + 1] = m.c.g * a; moteCol[i * 3 + 2] = m.c.b * a;
   }
   moteGeo.attributes.position.needsUpdate = true; moteGeo.attributes.color.needsUpdate = true;
-  // chains resolve once everything has landed
-  for (const c of chains) {
+  // a chain ends the moment its last fruit or limb lands
+  for (const c of [...chains]) {
     let alive = c.bodies > 0;
-    for (const f of c.members) if (f.state === 'fall') { alive = true; break; }
+    if (!alive) for (const f of c.members) if (!f.landed) { alive = true; break; }
     if (!alive) { chains.delete(c); resolveChain(c); }
   }
 }
 const easeOut = x => 1 - Math.pow(1 - x, 3);
 const flashMats = new Map();
 function flashMat(f) {
-  const key = f.type.key + (f.pair ? 'p' : 'h');
-  if (!flashMats.has(key)) flashMats.set(key, toon({ color: f.type.color, emissive: new THREE.Color(f.pair ? f.type.heart : f.type.petal).lerp(new THREE.Color(f.type.color), 0.5), emissiveIntensity: f.pair ? 0.6 : 0.4 }));
+  const key = f.type.key + (f.kin ? 'k' : 'h');
+  if (!flashMats.has(key)) flashMats.set(key, toon({ color: f.type.color, emissive: new THREE.Color(f.kin ? f.type.heart : f.type.petal).lerp(new THREE.Color(f.type.color), 0.5), emissiveIntensity: f.kin ? 0.6 : 0.4 }));
   return flashMats.get(key);
 }
 function settle(f) {
+  if (!f.landed) landFruit(f);
   f.state = 'dissolve'; f.life = 0;
-  const value = fruitValue(f) * (f.chain ? f.chain.prec : 1);
-  emitMotes(f.pos, f.pair ? f.type.heart : f.type.petal, Math.min(40, 3 + Math.round(value * 2)));
-  if (f.chain) { f.chain.sum += fruitValue(f); f.chain.landed.push(f); } else addCoins(fruitValue(f));
 }
 function removeFruit(f) {
   f.state = 'gone'; if (f.group.parent) f.group.parent.remove(f.group);
-  falling.splice(falling.indexOf(f), 1);
+  const i = falling.indexOf(f); if (i >= 0) falling.splice(i, 1);
 }
 
 /* ---------- continuous growth clock (game time, so slow motion slows it too) ---------- */
@@ -1080,15 +1156,36 @@ function growClock(dt) {
 /* ---------- input ---------- */
 let pointerId = null, mode = null, line = [], lineLen = 0, downAt = 0, startPt = null, lastX = 0, lastY = 0;
 let rotVel = 0, slowHold = false, slowPulse = 0, trailFade = 0, trailDim = false;
+let preview = null, inCancel = false;
+const CANCEL_R = 28;
 const maxBlade = () => 0.26 * Math.max(W(), H());
 const raycaster = new THREE.Raycaster();
+
+// Preview: light up everything the swipe will bring down, before release.
+const BARK_HI = toon({ color: 0xffffff, map: barkTex, emissive: 0xffc070, emissiveIntensity: 0.35 });
+const hiMats = new Map();
+function hiMat(type) { if (!hiMats.has(type.key)) hiMats.set(type.key, toon({ color: type.color, emissive: new THREE.Color(type.petal), emissiveIntensity: 0.45 })); return hiMats.get(type.key); }
+let lit = [];
+function clearHighlight() { for (const [m, mat] of lit) m.material = mat; lit = []; }
+function light(mesh, mat) { lit.push([mesh, mesh.material]); mesh.material = mat; }
+function applyPreview(p) {
+  clearHighlight();
+  if (!p) return;
+  for (const c of p.plan) {
+    for (const s of c.segs) light(s.mesh, BARK_HI);
+    for (const f of [...c.free, ...c.attached]) light(f.body, hiMat(f.type));
+  }
+  // aim lines for fruit that will fall free
+  const freed = new Set(); for (const c of p.plan) for (const f of c.free) freed.add(f);
+  p.drops = [...freed].map(f => ({ f, hit: predictDrop(f, freed) }));
+}
 
 canvas.addEventListener('pointerdown', e => {
   if (pointerId !== null) return;
   pointerId = e.pointerId; canvas.setPointerCapture(e.pointerId);
   startPt = { x: e.clientX, y: e.clientY }; downAt = performance.now(); lastX = e.clientX; lastY = e.clientY;
   mode = touchesGround(e.clientX, e.clientY) ? 'turn' : 'pending';
-  line = [startPt]; lineLen = 0; trailDim = prunesLeft <= 0;
+  line = [startPt]; lineLen = 0; trailDim = prunesLeft <= 0; preview = null; inCancel = false;
 });
 canvas.addEventListener('pointermove', e => {
   if (e.pointerId !== pointerId) return;
@@ -1100,48 +1197,45 @@ canvas.addEventListener('pointermove', e => {
   }
   const p = { x: e.clientX, y: e.clientY };
   if (mode === 'pending' && Math.hypot(p.x - startPt.x, p.y - startPt.y) > 10) { mode = 'swipe'; slowHold = true; }
-  if (mode === 'swipe') {
-    const last = line[line.length - 1]; const d = Math.hypot(p.x - last.x, p.y - last.y);
-    if (d < 3) return;
-    if (lineLen + d > maxBlade()) {
-      const k = (maxBlade() - lineLen) / d; if (k > 0.05) { line.push({ x: last.x + (p.x - last.x) * k, y: last.y + (p.y - last.y) * k }); lineLen = maxBlade(); }
-      return;
-    }
-    line.push(p); lineLen += d;
+  if (mode !== 'swipe') return;
+  inCancel = lineLen > 30 && Math.hypot(p.x - startPt.x, p.y - startPt.y) < CANCEL_R;
+  const last = line[line.length - 1], d = Math.hypot(p.x - last.x, p.y - last.y);
+  if (d >= 3 && lineLen < maxBlade()) {
+    if (lineLen + d > maxBlade()) { const k = (maxBlade() - lineLen) / d; line.push({ x: last.x + (p.x - last.x) * k, y: last.y + (p.y - last.y) * k }); lineLen = maxBlade(); }
+    else { line.push(p); lineLen += d; }
   }
+  preview = (inCancel || prunesLeft <= 0) ? null : planCut(line);
+  applyPreview(preview);
 });
 function endPointer(e, cancelled) {
   if (e.pointerId !== pointerId) return;
   pointerId = null; slowHold = false;
-  if (mode === 'swipe' && !cancelled) {
-    const end = line[line.length - 1];
-    const backToStart = Math.hypot(end.x - startPt.x, end.y - startPt.y) < 24 && lineLen > 60;
-    if (!backToStart) performCut(line); else line = [];
+  clearHighlight();
+  if (mode === 'swipe') {
+    if (!cancelled && !inCancel) performCut(line); else line = [];
     trailFade = 1;
   } else if (mode === 'pending' && !cancelled && performance.now() - downAt < 400) {
     tryPick(e.clientX, e.clientY);
   }
-  mode = null;
+  preview = null; mode = null;
 }
 canvas.addEventListener('pointerup', e => endPointer(e, false));
 canvas.addEventListener('pointercancel', e => endPointer(e, true));
 
 function tryPick(x, y) {
   raycaster.setFromCamera({ x: x / W() * 2 - 1, y: -(y / H()) * 2 + 1 }, camera);
-  const bodies = hanging.map(f => f.body);
-  const hit = raycaster.intersectObjects(bodies, false)[0];
+  const hit = raycaster.intersectObjects(hanging.map(f => f.body), false)[0];
   let f = hit && hit.object.userData.fruit;
   if (!f) { // forgiving touch: nearest fruit within 26px
     tree.updateMatrixWorld(true); const s = {}; let best = 26;
     for (const h of hanging) { toScreen(h.pos, s); const d = Math.hypot(s.x - x, s.y - y); if (d < best) { best = d; f = h; } }
   }
   if (!f) return;
-  // a picked fruit drops with full physics and can start its own chain
-  f.carried = true;
-  detachFruit(f, newChain(1), new V3(0, -0.4, 0));
+  // a picked fruit drops with full physics; its chain scores base value only
+  detachFruit(f, newChain(true), new V3(0, -0.4, 0));
   voice(f.type.voice, SCALE[CHORDS[chordIdx].start + 2], 0.45);
 }
-// Ground or trunk under the finger means turn; leaves, fruit or a cuttable branch means cut or pick.
+// Ground or trunk under the finger means turn; leaves, fruit or a branch means cut or pick.
 function touchesGround(x, y) {
   if (y > H() * 0.86) return true;
   raycaster.setFromCamera({ x: x / W() * 2 - 1, y: -(y / H()) * 2 + 1 }, camera);
@@ -1150,25 +1244,53 @@ function touchesGround(x, y) {
   if (!hit) return false;
   if (hit.object === ground) return true;
   const s = segs.find(q => q.mesh === hit.object);
-  return !!s && s.r1 > MAX_SHEAR_R;
+  return !!s && s.depth === 0;
 }
 let turnHintShown = true;
 function hideTurnHint() { if (turnHintShown) { turnHintShown = false; document.getElementById('turnHint').style.opacity = '0'; } }
 
 function drawTrail() {
   const w = W(), h = H(); tctx.clearRect(0, 0, w, h);
-  const alpha = pointerId !== null && mode === 'swipe' ? 1 : trailFade;
+  const swiping = pointerId !== null && mode === 'swipe';
+  const alpha = swiping ? 1 : trailFade;
   if (alpha <= 0 || line.length < 2) return;
   tctx.lineCap = 'round'; tctx.lineJoin = 'round';
-  const col = trailDim ? '200,190,210' : '255,244,214';
-  tctx.strokeStyle = `rgba(${col},${0.25 * alpha})`; tctx.lineWidth = 12; strokeLine();
-  tctx.strokeStyle = `rgba(${col},${0.95 * alpha})`; tctx.lineWidth = 2.5; strokeLine();
-  // remaining blade length: a small marker at the tip
-  if (pointerId !== null) {
+  const grey = trailDim || inCancel;
+  const col = grey ? '190,182,205' : '255,244,214';
+  const heavy = preview && preview.used > WOOD_BUDGET * 0.6;
+  tctx.strokeStyle = `rgba(${col},${0.25 * alpha})`; tctx.lineWidth = heavy ? 16 : 12; strokeLine();
+  tctx.strokeStyle = `rgba(${col},${0.95 * alpha})`; tctx.lineWidth = heavy ? 3.5 : 2.5; strokeLine();
+  if (swiping) {
+    // cancel ring at the start of the swipe
+    tctx.lineWidth = 1.5; tctx.strokeStyle = `rgba(${col},${inCancel ? 0.95 : 0.5})`;
+    tctx.beginPath(); tctx.arc(startPt.x, startPt.y, CANCEL_R, 0, Math.PI * 2); tctx.stroke();
+    if (inCancel) { tctx.beginPath(); tctx.moveTo(startPt.x - 7, startPt.y - 7); tctx.lineTo(startPt.x + 7, startPt.y + 7); tctx.moveTo(startPt.x + 7, startPt.y - 7); tctx.lineTo(startPt.x - 7, startPt.y + 7); tctx.stroke(); }
+    // remaining blade
     const end = line[line.length - 1], left = 1 - lineLen / maxBlade();
-    tctx.fillStyle = `rgba(${col},${0.9})`; tctx.beginPath(); tctx.arc(end.x, end.y, 3 + 5 * left, 0, Math.PI * 2); tctx.fill();
+    tctx.fillStyle = `rgba(${col},0.9)`; tctx.beginPath(); tctx.arc(end.x, end.y, 3 + 5 * left, 0, Math.PI * 2); tctx.fill();
+    if (preview && preview.drops) drawDrops(preview.drops);
   }
   function strokeLine() { tctx.beginPath(); tctx.moveTo(line[0].x, line[0].y); for (const p of line) tctx.lineTo(p.x, p.y); tctx.stroke(); }
+}
+// Aim lines: dashed drop line; ring on the first fruit hit, gold for kin, violet for a mismatch, dotted if unripe.
+function drawDrops(drops) {
+  const a = {}, b = {}, c = {};
+  tree.updateMatrixWorld(true);
+  for (const { f, hit } of drops) {
+    toScreen(f.pos, a); toScreen(hit.end, b);
+    tctx.setLineDash([3, 5]); tctx.lineWidth = 1.5; tctx.strokeStyle = 'rgba(255,244,214,0.85)';
+    tctx.beginPath(); tctx.moveTo(a.x, a.y); tctx.lineTo(b.x, b.y); tctx.stroke(); tctx.setLineDash([]);
+    if (hit.fruit) {
+      const kin = hit.fruit.type === f.type;
+      toScreen(hit.fruit.pos, c);
+      tctx.strokeStyle = kin ? 'rgba(255,214,120,1)' : 'rgba(196,170,255,0.95)';
+      tctx.lineWidth = kin ? 2.5 : 1.5;
+      if (hit.fruit.grow < 1) tctx.setLineDash([2, 3]);
+      tctx.beginPath(); tctx.arc(c.x, c.y, 12, 0, Math.PI * 2); tctx.stroke(); tctx.setLineDash([]);
+    } else {
+      tctx.fillStyle = 'rgba(255,244,214,0.85)'; tctx.beginPath(); tctx.arc(b.x, b.y, hit.branch ? 2 : 3, 0, Math.PI * 2); tctx.fill();
+    }
+  }
 }
 
 /* ---------- loop ---------- */
@@ -1193,7 +1315,7 @@ function loop(now) {
 /* ---------- buttons ---------- */
 let treeSeed = 3;
 document.getElementById('regrow').addEventListener('click', () => {
-  treeSeed++; genTree(treeSeed); coins = 0; rent = 50; season = 0; prunesLeft = PRUNES; updateHud();
+  treeSeed++; genTree(treeSeed); coins = 0; rent = 60; season = 0; prunesLeft = PRUNES; updateHud();
 });
 document.getElementById('mute').addEventListener('click', () => {
   muted = !muted; if (master) master.gain.value = muted ? 0 : 0.8;

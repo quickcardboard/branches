@@ -208,7 +208,7 @@ body {
 <div id="aimHud"></div>
 <div id="toast" aria-live="polite"></div>
 <div id="turn"><span id="turnHint">drag the ground to turn and tilt</span></div>
-<div id="ver">v9.3</div>
+<div id="ver">v9.4</div>
 <div id="flickDbg" hidden></div>
 <div id="tip"></div>
 <div id="over"><div class="card"><h1>The tree falls dormant</h1><p id="overText"></p><button id="again">Grow a new tree</button></div></div>
@@ -507,6 +507,7 @@ let segs = [], hanging = [], falling = [], blossoms = [], pieces = [], clumps = 
 let growRand = mulberry32(1);
 let SEG_ID = 0, FID = 0;
 
+const JOINT_GEO = new THREE.SphereGeometry(1, 10, 8);
 function cylGeo(a, b, r0, r1) { return new THREE.CylinderGeometry(r1, r0, a.distanceTo(b) + r0 * 0.7, 9, 1, false); }
 function placeBetween(obj, a, b) {
   const d = b.clone().sub(a); obj.position.copy(a).addScaledVector(d, 0.5);
@@ -518,6 +519,8 @@ class Seg {
     this.parent = parent; this.children = []; this.fruits = []; this.blooms = []; this.clumps = [];
     if (parent) parent.children.push(this);
     this.mesh = withOutline(new THREE.Mesh(cylGeo(a, b, r0, r1), BARK));
+    // a rounded joint at the base, so a change of direction reads as a bend rather than a kink
+    this.joint = withOutline(new THREE.Mesh(JOINT_GEO, BARK)); this.joint.scale.setScalar(r0); this.joint.position.y = -a.distanceTo(b) / 2; this.mesh.add(this.joint);
     placeBetween(this.mesh, a, b);
     (parentObj || tree).add(this.mesh);
     this.g = 1;
@@ -528,12 +531,14 @@ class Seg {
     this.g = g;
     const d = this.b.clone().sub(this.a);
     this.mesh.scale.y = Math.max(0.001, g);
+    this.joint.scale.set(this.r0, this.r0 / Math.max(0.001, g), this.r0);   // stays round while the segment grows in
     this.mesh.position.copy(this.a).addScaledVector(d, g / 2);
   }
   rebuild() {
     const old = this.mesh.geometry, g = cylGeo(this.a, this.b, this.r0, this.r1);
     this.mesh.geometry = g; this.mesh.children[0].geometry = g; old.dispose();
     placeBetween(this.mesh, this.a, this.b);
+    this.joint.position.y = -this.a.distanceTo(this.b) / 2;
     this.cap = this.depth >= 2 && this.a.distanceTo(this.b) > 0.12 ? 1 : 0;
   }
   radiusAt(t) { return this.r0 + (this.r1 - this.r0) * t; }
@@ -807,13 +812,23 @@ function addOpenSpace(n, scale = 1) {
   while (added < n && tries++ < n * 20) { const p = crownPoint(scale); if (p.y > 2.3 && !nearWood(p, TUNE_GROWTH.kill)) { openSpace.push(p); added++; } }
 }
 // one growth step: the wood nearest the most open space grows toward it (each piece of wood grows at most once per breath)
+// turn `from` toward `to` by at most maxAng radians
+function limitTurn(from, to, maxAng) {
+  const ang = from.angleTo(to);
+  if (ang <= maxAng) return to.clone();
+  const q = new THREE.Quaternion().setFromUnitVectors(from, to.clone().normalize());
+  return from.clone().applyQuaternion(new THREE.Quaternion().slerp(q, maxAng / ang)).normalize();
+}
 function limbOf(sg) { let x = sg; while (x.parent && x.depth > 1) x = x.parent; return x; }
 // one growth step: open space pulls on the nearest fully grown wood; growth is shared between limbs,
 // so a limb that has just grown waits while others catch up
 function branchStep(used) {
   if (!openSpace.length || segs.length >= MAX_SEGS) return false;
   openSpace = openSpace.filter(p => !segs.some(s => s.b.distanceTo(p) < TUNE_GROWTH.kill));   // space next to wood is taken
-  const nodes = segs.filter(s => s.depth >= 1 && s.g >= 1 && !used.nodes.has(s) && s.children.length < 2);
+  // a full-length twig stops at its tip; new twigs only sprout sideways from along the wood, a few levels deep at most
+  const chains = twigRoots().map(chainFrom);
+  const fullTips = new Set(chains.filter(t => twigCap(t) >= TUNE_GROWTH.twigMax).map(t => t[t.length - 1]));
+  const nodes = segs.filter(s => s.depth >= 1 && s.depth <= 3 && s.g >= 1 && !used.nodes.has(s) && s.children.length < 2 && !fullTips.has(s));
   const pull = new Map();
   for (const p of openSpace) {
     let best = null, bd = TUNE_GROWTH.influence;
@@ -821,17 +836,27 @@ function branchStep(used) {
     if (best) { const v = pull.get(best) || { n: 0, dir: new V3() }; v.n++; v.dir.add(p.clone().sub(best.b).normalize()); pull.set(best, v); }
   }
   if (!pull.size) return false;
+  const tips = new Set(chains.filter(t => twigCap(t) < TUNE_GROWTH.twigMax).map(t => t[t.length - 1]));
   let node = null, bestScore = -1;
   for (const [sg, v] of pull) {
     const limb = limbOf(sg);
-    const score = v.n / (1 + 2 * (used.limbs.get(limb) || 0) + (growthCount.get(limb) || 0) * 0.6) * (0.85 + growRand() * 0.3);   // parts of the tree that grew recently wait their turn
+    let score = v.n / (1 + 2 * (used.limbs.get(limb) || 0) + (growthCount.get(limb) || 0) * 0.6) * (0.85 + growRand() * 0.3);   // parts of the tree that grew recently wait their turn
+    if (tips.has(sg)) score *= 1.8;   // lengthening a twig beats sprouting a new stub
     if (score > bestScore) { bestScore = score; node = sg; }
   }
   used.nodes.add(node);
   const limb = limbOf(node);
   used.limbs.set(limb, (used.limbs.get(limb) || 0) + 1);
   growthCount.set(limb, (growthCount.get(limb) || 0) + 1);
-  const dir = pull.get(node).dir.normalize();
+  const pullDir = pull.get(node).dir.normalize();
+  const here = node.b.clone().sub(node.a).normalize();
+  let dir;
+  if (tips.has(node)) {   // a twig lengthening: mostly keeps its heading, drifts toward open space, and bends upward like a real branch
+    dir = here.clone().lerp(pullDir, 0.35); dir.y += 0.22; dir.normalize();
+    dir = limitTurn(here, dir, 0.45);
+  } else {                // a new twig: leaves its parent at a natural angle, not straight back or sharply sideways
+    dir = limitTurn(here, pullDir, 0.95);
+  }
   dir.y = Math.max(dir.y, 0.1); dir.normalize();   // branches never grow downward
   const root = node.depth >= 2 ? twigRoots().find(r => chainFrom(r).includes(node)) : null;
   const tw = root ? chainFrom(root) : null;
@@ -1750,7 +1775,7 @@ function showAim(a) {
   const hud = document.getElementById('aimHud');
   if (!a) { hud.classList.remove('on'); return; }
   const bark = isArmed() ? BARK_ARMED : BARK_HI;
-  for (const s of a.segs) light(s.mesh, bark);
+  for (const s of a.segs) { light(s.mesh, bark); light(s.joint, bark); }
   if (a.hand) {
     for (const f of a.hand.hand) light(f.body, f.type.hiMat);
     for (const f of a.hand.wastedFruit) light(f.body, WASTE_MAT);

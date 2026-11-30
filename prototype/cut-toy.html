@@ -208,7 +208,7 @@ body {
 <div id="aimHud"></div>
 <div id="toast" aria-live="polite"></div>
 <div id="turn"><span id="turnHint">drag the ground to turn and tilt</span></div>
-<div id="ver">v9.2</div>
+<div id="ver">v9.3</div>
 <div id="flickDbg" hidden></div>
 <div id="tip"></div>
 <div id="over"><div class="card"><h1>The tree falls dormant</h1><p id="overText"></p><button id="again">Grow a new tree</button></div></div>
@@ -632,7 +632,7 @@ function genTree(seed) {
     }
   };
   branch(null, new V3(0, -0.1, 0), new V3((R() - .5) * .1, 1, (R() - .5) * .1), 2.3, 0.21, 0);
-  openSpace = []; addOpenSpace(TUNE_GROWTH.openSpace);
+  openSpace = []; growthCount = new Map(); addOpenSpace(TUNE_GROWTH.openSpace);
   // a small tree, but every twig starts full (1–2 fruit each)
   for (let i = 0; i < 40 && spawnBlossom(null, true); i++);
 }
@@ -789,12 +789,17 @@ const twigCap = tw => tw.reduce((n, s) => n + s.cap, 0);
 // Open space: invisible points in the crown that branches grow toward; reaching one uses it up.
 // The tree starts with a fixed amount; the Open sky tonic adds more; cutting wood reopens the space it held.
 let openSpace = [];
+// open space is spread evenly by height in a tall column, so low limbs get as much room as the top
 function crownPoint(scale) {
-  for (;;) {
-    const x = (growRand() * 2 - 1), y = (growRand() * 2 - 1), z = (growRand() * 2 - 1);
-    if (x * x + y * y + z * z > 1) continue;
-    return new V3(x * 1.45 * scale, 4.7 + y * 2.4 * scale, z * 1.45 * scale);   // tall and narrow, to fit a portrait screen
-  }
+  const y = 2.3 + growRand() * 4.0 * scale;
+  const rmax = 1.5 * scale * (0.8 + 0.2 * Math.sin(Math.PI * clamp((y - 2.3) / 4.0, 0, 1)));
+  const r = rmax * Math.sqrt(growRand()), a = growRand() * Math.PI * 2;
+  return new V3(Math.cos(a) * r, y, Math.sin(a) * r);
+}
+// open space near a cut: the tree can regrow there, but not in the exact shape it lost
+function pointNear(c, rad) {
+  for (let k = 0; k < 30; k++) { const p = c.clone().add(new V3((growRand() * 2 - 1) * rad, (growRand() * 2 - 1) * rad, (growRand() * 2 - 1) * rad)); if (p.y > 2.1 && p.distanceTo(c) <= rad) return p; }
+  return null;
 }
 function nearWood(p, d) { const cp = new V3(); return segs.some(s => { closestOnSeg(p, s.a, s.b, cp); return cp.distanceTo(p) < d; }); }
 function addOpenSpace(n, scale = 1) {
@@ -802,23 +807,32 @@ function addOpenSpace(n, scale = 1) {
   while (added < n && tries++ < n * 20) { const p = crownPoint(scale); if (p.y > 2.3 && !nearWood(p, TUNE_GROWTH.kill)) { openSpace.push(p); added++; } }
 }
 // one growth step: the wood nearest the most open space grows toward it (each piece of wood grows at most once per breath)
+function limbOf(sg) { let x = sg; while (x.parent && x.depth > 1) x = x.parent; return x; }
+// one growth step: open space pulls on the nearest fully grown wood; growth is shared between limbs,
+// so a limb that has just grown waits while others catch up
 function branchStep(used) {
   if (!openSpace.length || segs.length >= MAX_SEGS) return false;
-  const nodes = segs.filter(s => s.depth >= 1 && !used.has(s) && s.children.length < 2);
-  // space right next to existing wood is already taken
-  openSpace = openSpace.filter(p => !segs.some(s => s.b.distanceTo(p) < TUNE_GROWTH.kill));
+  openSpace = openSpace.filter(p => !segs.some(s => s.b.distanceTo(p) < TUNE_GROWTH.kill));   // space next to wood is taken
+  const nodes = segs.filter(s => s.depth >= 1 && s.g >= 1 && !used.nodes.has(s) && s.children.length < 2);
   const pull = new Map();
   for (const p of openSpace) {
     let best = null, bd = TUNE_GROWTH.influence;
-    for (const s of segs) { const d = s.b.distanceTo(p); if (d < bd) { bd = d; best = s; } }
-    if (best && nodes.includes(best)) { const v = pull.get(best) || { n: 0, dir: new V3() }; v.n++; v.dir.add(p.clone().sub(best.b).normalize()); pull.set(best, v); }
+    for (const s of nodes) { const d = s.b.distanceTo(p); if (d < bd) { bd = d; best = s; } }
+    if (best) { const v = pull.get(best) || { n: 0, dir: new V3() }; v.n++; v.dir.add(p.clone().sub(best.b).normalize()); pull.set(best, v); }
   }
   if (!pull.size) return false;
-  let node = null, most = 0;
-  for (const [sg, v] of pull) if (v.n > most || (v.n === most && growRand() < 0.5)) { node = sg; most = v.n; }
-  used.add(node);
+  let node = null, bestScore = -1;
+  for (const [sg, v] of pull) {
+    const limb = limbOf(sg);
+    const score = v.n / (1 + 2 * (used.limbs.get(limb) || 0) + (growthCount.get(limb) || 0) * 0.6) * (0.85 + growRand() * 0.3);   // parts of the tree that grew recently wait their turn
+    if (score > bestScore) { bestScore = score; node = sg; }
+  }
+  used.nodes.add(node);
+  const limb = limbOf(node);
+  used.limbs.set(limb, (used.limbs.get(limb) || 0) + 1);
+  growthCount.set(limb, (growthCount.get(limb) || 0) + 1);
   const dir = pull.get(node).dir.normalize();
-  dir.y += 0.05; dir.normalize();
+  dir.y = Math.max(dir.y, 0.1); dir.normalize();   // branches never grow downward
   const root = node.depth >= 2 ? twigRoots().find(r => chainFrom(r).includes(node)) : null;
   const tw = root ? chainFrom(root) : null;
   const isTip = tw && tw[tw.length - 1] === node;
@@ -829,14 +843,15 @@ function branchStep(used) {
   openSpace = openSpace.filter(p => p.distanceTo(made.b) > TUNE_GROWTH.kill && p.distanceTo(made.a.clone().lerp(made.b, 0.5)) > TUNE_GROWTH.kill);
   return true;
 }
+let growthCount = new Map();   // how much each limb has grown this run, so growth spreads around the tree
 // a cut twig regrows small from its stump; a cut limb sprouts a fresh twig
 function regrowStump(s) {
   if (!segs.includes(s)) return;
   const d = s.b.clone().sub(s.a).normalize();
-  if (s.depth >= 2) { d.y += 0.2; d.normalize(); const n = pasteNow ? 3 : 1; let p = s; for (let i = 0; i < n && p; i++) p = growSeg(p, p.b, d, 0.42, p.r1, Math.max(0.008, p.r1 * 0.85), s.depth, i === n - 1); }   // pruning paste: full length
+  if (s.depth >= 2) { d.applyAxisAngle(UP, (growRand() < 0.5 ? -1 : 1) * (0.6 + growRand() * 0.5)); d.y = Math.max(d.y, 0.15) + 0.1; d.normalize(); const n = pasteNow ? 3 : 1; let p = s; for (let i = 0; i < n && p; i++) p = growSeg(p, p.b, d, 0.42, p.r1, Math.max(0.008, p.r1 * 0.85), s.depth, i === n - 1); }   // pruning paste: full length
   else { const side = new V3(growRand() - .5, 0, growRand() - .5).normalize(); const nd = d.clone().multiplyScalar(0.6).addScaledVector(side, 0.6); nd.y += 0.3; nd.normalize(); growSeg(s, s.b, nd, 0.42, TWIG_R, TWIG_R * 0.85, 2, true); }
 }
-function breathe(priority) {
+function breathe(priority, instant) {
   // 1. blossoms open into fruit: the draw arrives
   for (const b of [...blossoms]) {
     removeBlossom(b, true);
@@ -846,12 +861,13 @@ function breathe(priority) {
   for (const st of stumps) regrowStump(st);
   stumps = [];
   // 3. branching: wood grows into the most open space; it slows by itself as the space fills
-  const used = new Set();
+  const used = { nodes: new Set(), limbs: new Map() };
   for (let i = 0; i < TUNE_GROWTH.branchSteps; i++) if (!branchStep(used)) break;
   // 4. flowering: Bloom new blossoms (a discarded fruit's twig first): the next draw
   let n = 0;
   if (priority) { const live = priority.filter(x => segs.includes(x)); if (live.length && spawnBlossom(live, false)) n++; }
   while (n < bloom && spawnBlossom(null, false)) n++;
+  if (instant) for (const g of growing) g.setGrow(1);   // batch breaths: wood is fully grown before the next one
 }
 /* ---------- audio: chimes and piano in a pentatonic key ---------- */
 let AC = null, master, reverbIn, muted = false;
@@ -1135,7 +1151,7 @@ function startSeason() {
   pasteNow = pasteNext; pasteNext = false;
   if (has('saplingsavings')) toolState.sapling = (toolState.sapling || 0) + 1;
   if (moonLeft > 0 && --moonLeft === 0) for (const k in tempWeight) delete tempWeight[k];
-  for (let i = 0; i < TUNE_GROWTH.seasonBreaths; i++) breathe(null);   // the tree grows between seasons
+  for (let i = 0; i < TUNE_GROWTH.seasonBreaths; i++) breathe(null, true);   // the tree grows between seasons
   computeFit();
   toast(`Season ${season}`, `The spirit asks for ${offering}`, true);
   updateHud();
@@ -1205,7 +1221,7 @@ function applyItem(k, v) {
   else if (k === 'starfruit') pouch.push('starfruit');
   else if (k === 'rain') rainNext += 2;
   else if (k === 'moonwater') { tempWeight[v] = 3; moonLeft = 3; }
-  else if (k === 'springtonic') { for (let n = 0; n < 4; n++) breathe(null); computeFit(); }
+  else if (k === 'springtonic') { for (let n = 0; n < 4; n++) breathe(null, true); computeFit(); }
   else if (k === 'pruningpaste') pasteNext = true;
   else if (k === 'opensky') { addOpenSpace(16, 1.15); }
   voice('chime', SCALE[6], 0.5);
@@ -1250,7 +1266,7 @@ const PACKS = {
   'seed':        { name: 'Seed packet', see: 3, price: 4, kind: 'seed' },
   'tonic':       { name: 'Tonic bundle', see: 3, price: 3, kind: 'tonic' },
 };
-const shopRand = mulberry32(4242);
+let shopRand = mulberry32((Date.now() * 7) % 2147483647 | 0);
 let shop = null;
 const pickW = (list, w) => { let tot = 0; for (const k of list) tot += w(k); let x = shopRand() * tot; for (const k of list) { x -= w(k); if (x <= 0) return k; } return list[0]; };
 const randVariety = () => pouch[Math.floor(shopRand() * pouch.length)];
@@ -1477,7 +1493,7 @@ function cutAt(s, t, chain) {
   for (const b of [...s.blooms]) if (b.t > t) { s.blooms.splice(s.blooms.indexOf(b), 1); rem.blooms.push(b); b.seg = rem; }
   const sub = subtreeOf(rem), subSet = new Set(sub);
   segs = segs.filter(x => !subSet.has(x));
-  for (const x of sub) if (x.b.y > 2.3) openSpace.push(x.b.clone());   // cutting reopens the space the wood held
+  for (let k = 0; k < Math.min(sub.length, 8); k++) { const q = pointNear(c, 1.1); if (q) openSpace.push(q); }   // cutting reopens space nearby, not the exact old shape
   for (const x of sub) { const gi = growing.indexOf(x); if (gi >= 0) { x.setGrow(1); growing.splice(gi, 1); } }
   for (const bd of [...buds]) if (subSet.has(bd.seg)) { tree.remove(bd.spr); buds.splice(buds.indexOf(bd), 1); }
   const com = new V3(); let mass = 0;
@@ -1617,13 +1633,15 @@ function physics(dt) {
       p.vel.x *= 1 - 2.5 * dt; p.vel.z *= 1 - 2.5 * dt; p.ang.multiplyScalar(1 - 2.2 * dt);
     }
     for (const h of [...hanging]) {                          // a falling limb sweeps ripe fruit loose (no bonus)
-      if (h.grow < 1 || p.vel.length() < 1.0) continue;
+      if (h.grow < 1) continue;
       for (const l of p.local) {
         _a.copy(l.a).applyQuaternion(p.quat).add(p.pos); _b.copy(l.b).applyQuaternion(p.quat).add(p.pos);
         closestOnSeg(h.pos, _a, _b, _cp);
         const rr = l.r + h.type.r * h.grow;
         if (h.pos.distanceToSquared(_cp) < rr * rr) {
           _n.copy(h.pos).sub(_cp).normalize();
+          const into = _w.copy(p.ang).cross(_cp.clone().sub(p.pos)).add(p.vel).dot(_n);   // speed toward the fruit
+          if (into < 1.0) break;                                                         // moving away or brushing past: no knock
           detachFruit(h, p.chain, new V3(_n.x * 0.6, Math.min(-0.3, p.vel.y * 0.5), _n.z * 0.6));
           h.knocked = true;
           break;
@@ -1960,7 +1978,7 @@ function loop(now) {
 }
 
 /* ---------- buttons ---------- */
-let treeSeed = 3;
+let treeSeed = (Date.now() % 100000) | 0;   // a different tree every game
 function newRun() {
   treeSeed++; resetRun();
   genTree(treeSeed); computeFit();

@@ -12,3 +12,7 @@ node run.js 300
 node analyze.js 600
 node curve.js
 ```
+
+## v10
+
+`node sim/v10.js [runs]` plays the satchel, pattern and flower-chain rules by loading `prototype/src/rules.js`, the same file the game is built from. Knocks between falling fruit are not modelled. The older scripts describe rules up to v9.

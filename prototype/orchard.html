@@ -35,7 +35,10 @@ button { font: inherit; color: inherit; cursor: pointer; } button:focus-visible 
 #toast { position: fixed; left: 24px; right: 24px; bottom: calc(var(--b) + 84px); text-align: center; font: 500 18px var(--display); opacity: 0; pointer-events: none; text-shadow: 0 1px 10px rgba(30,20,50,.8); } #toast.show { animation: toast 2.8s ease-out; }
 @keyframes toast { 0% { opacity: 0; transform: translateY(6px); } 12%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 #foot { position: fixed; left: var(--l); right: var(--r); bottom: calc(var(--b) + 14px); display: flex; align-items: center; justify-content: space-between; pointer-events: none; text-shadow: 0 1px 6px rgba(30,20,50,.5); } #ver { font-size: 11px; color: var(--soft); }
-#satchelBtn { width: auto; height: 44px; border-radius: 22px; display: flex; gap: 8px; align-items: center; padding: 0 14px; font-weight: 700; background: rgba(38,30,58,.55); }
+#waitBtn i { width: 3px; height: 12px; border-radius: 2px; background: var(--ink); opacity: .9; }
+#chWhy { position: fixed; top: calc(var(--t) + 100px); left: var(--l); display: flex; gap: 6px; align-items: center; font-size: 14px; pointer-events: none; text-shadow: 0 1px 8px rgba(30,20,50,.8); transform-origin: 0 50%; } #chWhy img { width: 30px; height: 30px; margin: -4px 0; }
+#about { position: fixed; z-index: 5; left: 50%; bottom: calc(var(--b) + 78px); transform: translateX(-50%); width: min(300px, calc(100vw - 48px)); box-sizing: border-box; display: none; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; padding: 9px 14px; border-radius: 14px; background: var(--panel); color: var(--soft); font-size: 14px; line-height: 1.35; pointer-events: none; } #about.on { display: grid; } #about img { width: 46px; height: 46px; } #about b { display: block; color: var(--ink); font-size: 15px; }
+#satchelBtn, #waitBtn { width: auto; height: 44px; border-radius: 22px; display: flex; gap: 8px; align-items: center; padding: 0 14px; font-weight: 700; background: rgba(38,30,58,.55); }
 .sheet { position: fixed; inset: 0; display: none; background: rgba(30,23,48,.93); overflow-y: auto; -webkit-overflow-scrolling: touch; padding: calc(var(--t) + 18px) var(--r) calc(var(--b) + 96px) var(--l); z-index: 10; } .sheet.on { display: block; } .inner { max-width: 30rem; margin: 0 auto; }
 h1, h2 { font-family: var(--display); font-weight: 600; margin: 0; text-wrap: balance; } h2 { font-size: 26px; } h3 { font: 600 17px var(--display); margin: 22px 0 9px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; } h3 span { font: 500 12.5px var(--ui); color: var(--soft); text-align: right; }
 #cart { border-radius: 14px; border: 1px dashed transparent; } #cart.sell { border-color: var(--gold); background: rgba(255,220,140,.12); } #cart p, .note { margin: 5px 0 0; color: var(--soft); font-size: 14px; } #wallet { color: var(--gold) !important; font-weight: 700; font-size: 17px !important; }
@@ -65,17 +68,18 @@ h1, h2 { font-family: var(--display); font-weight: 600; margin: 0; text-wrap: ba
     <button class="icon-btn" id="mute" aria-label="Mute sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="waves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>
   </div>
 </div>
-<div id="chain" class=""><span id="chVal"></span><span id="chX"></span><span id="chMult"></span></div>
+<div id="chain" class=""><span id="chVal"></span><span id="chX"></span><span id="chMult"></span></div><div id="chWhy"></div>
+<div id="about"></div>
 <div id="relics" aria-label="Your relics"></div>
 <div id="tip"></div><div id="toast" aria-live="polite"></div>
-<div id="foot"><button class="icon-btn" id="satchelBtn" aria-label="Open the satchel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7c0-5 8-5 8 0"/><path d="M5 8h14l1.5 9c.3 2-1 4-3.5 4h-10c-2.5 0-3.8-2-3.5-4z"/><path d="M4.5 12c4 3 11 3 15 0"/></svg><span id="satchelN"></span></button><div style="text-align:right"><div id="coinsHud"></div><div id="ver">v10.1</div></div></div>
+<div id="foot"><button class="icon-btn" id="satchelBtn" aria-label="Open the satchel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7c0-5 8-5 8 0"/><path d="M5 8h14l1.5 9c.3 2-1 4-3.5 4h-10c-2.5 0-3.8-2-3.5-4z"/><path d="M4.5 12c4 3 11 3 15 0"/></svg><span id="satchelN"></span></button><button class="icon-btn" id="waitBtn" aria-label="Let it grow: spend a cut to let a turn pass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-9"/><path d="M12 13c0-4 3-6 7-6 0 4-3 6-7 6z"/><path d="M12 16c0-3-2-5-6-5 0 3 2 5 6 5z"/></svg>Let it grow<i></i></button><div style="text-align:right"><div id="coinsHud"></div><div id="ver">v10.2</div></div></div>
 <div id="satchel" class="sheet" aria-label="Your satchel"><div class="inner"><h2>Your satchel</h2><p class="note">Seeds still to be drawn, out of all you own. Cut and fallen seeds return when it runs dry.</p><div id="satchelList" class="stack" style="margin-top:14px"></div>
-  <h3>How a cut scores</h3><p class="note">Neighbouring fruit that are all alike, or all different, set the multiplier: three in a row make ×3. Then the chain runs from your cut to the tip. Fruit add value and flowers change the multiplier, so order matters.</p>
+  <h3>How a cut scores</h3><p class="note">Neighbouring fruit that are all alike, or all different, set the multiplier: three in a row make ×3. Then the chain runs from your cut to the tip. Fruit add value and flowers change the multiplier, so order matters.</p><h3>Turns</h3><p class="note">After every cut, discard or wait, buds ripen and the tree draws four new seeds. A falling fruit knocks loose the first ripe fruit it meets on another branch; matching knocks add 1 to the multiplier.</p>
   <button id="restart" class="skip" style="width:100%;margin-top:22px">Start a new tree</button></div><div class="dock"><button id="closeSatchel" class="main">Back to the tree</button></div></div>
 <div id="shop" class="sheet" aria-label="The travelling salesman"><div class="inner"><header id="cart"><h2>The travelling salesman</h2><p id="payout"></p><p id="wallet"></p></header><div id="shelf"></div></div><div class="dock"><button id="nextSeason" class="main"></button></div></div>
 <div id="over" class="veil"><div class="card"><h1>The tree falls dormant</h1><p id="overText"></p><button id="again" class="main">Plant a new tree</button></div></div>
 <div id="start" class="veil"><div class="card"><h1>Orchard</h1><p>Cut a branch where neighbouring fruit are all alike or all different. Fruit add value; flowers grow the multiplier.</p>
-  <ul><li><b>Swipe</b> across a branch to cut it</li><li><b>Rest a finger</b> on it first to see what will score</li><li><b>Tap</b> a fruit or flower to discard it, so its neighbours sit side by side</li></ul><button id="begin" class="main">Begin, with sound</button></div></div>
+  <ul><li><b>Swipe</b> across a branch to cut it</li><li><b>Rest a finger</b> on it first to see what will score, or what a flower does</li><li><b>Tap</b> a fruit or flower to discard it; the tree grows</li></ul><button id="begin" class="main">Begin, with sound</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (() => {
@@ -83,8 +87,8 @@ h1, h2 { font-family: var(--display); font-weight: 600; margin: 0; text-wrap: ba
 /* ---------- RULES: pure game logic, no drawing. The balance bots in sim/v10.js run this same file. ---------- */
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const TUNE = {
-  hold: 14, branches: 5, spots: 5, surge: 2,
-  prunes: 6, discards: 5, offering: [60, 85, 120, 165, 225, 300, 395, 510], offeringGrowth: 1.25,
+  start0: 12, draw: 4, branches: 5, most: 7, spots: 5, surge: 2,
+  prunes: 6, discards: 5, offering: [60, 90, 135, 190, 270, 380, 520, 690], offeringGrowth: 1.3,
   start: { bellberry: 6, cherry: 5, orange: 5, pear: 3, lantern: 1 },
   basePay: 4, winterPay: 6, interestCap: 5, relicSlots: 5, packetPrice: 4, compostPrice: 3, rerollPrice: 2,
 };
@@ -114,7 +118,7 @@ function runChain(kinds, on, relics) {
   const act = []; let before = null;
   kinds.forEach((k, i) => { if (SEEDS[k].fruit) return; act[i] = k === 'orchid' ? before : k; before = act[i]; });
   const steps = []; let value = 0, mult = on.size, scored = 0;
-  const push = (i, type, tag) => steps.push({ i, type, tag, value, mult });
+  const push = (i, type, tag) => steps.push({ i, type, tag, value, mult, as: act[i] });
   const score = i => {
     value += SEEDS[kinds[i]].value; scored++; push(i, 'fruit');
     if (relics.has('cherrybell') && kinds[i] === 'cherry') { mult += 2; push(i, 'relic', 'cherrybell'); }
@@ -122,11 +126,11 @@ function runChain(kinds, on, relics) {
   const flower = i => {
     if (act[i] === 'honey') { if (scored) { mult += scored; push(i, 'flower'); } }
     else if (act[i] === 'lantern') { mult *= 2; push(i, 'flower'); }
-    else if (act[i] === 'mistletoe') for (const j of [i - 1, i + 1]) if (on.has(j)) { push(i, 'flower'); score(j); }
+    else if (act[i] === 'mistletoe') for (const j of [i - 1, i + 1]) if (on.has(j)) { push(i, 'flower'); steps[steps.length - 1].to = j; score(j); }
   };
   let last = -1;
   kinds.forEach((k, i) => {
-    if (SEEDS[k].fruit) { if (on.has(i)) { score(i); for (const j of [i - 1, i + 1]) if (act[j] === 'mistletoe') { push(j, 'flower'); score(i); } } }
+    if (SEEDS[k].fruit) { if (on.has(i)) { score(i); for (const j of [i - 1, i + 1]) if (act[j] === 'mistletoe') { push(j, 'flower'); steps[steps.length - 1].to = i; score(i); } } }
     else { if (act[i] !== 'mistletoe') flower(i); if (act[i]) last = i; }
   });
   const fruitCount = kinds.filter(k => SEEDS[k].fruit).length;
@@ -181,20 +185,17 @@ class Shape {
       const max = Math.min(TUNE.spots, Math.floor((stop * STEPL - .1 - FIRST) / SPOT) + 1), score = Math.min(max, 5) * .5 + room * .5 + R() * 1.6 - (max < 3 ? 6 : 0);
       if (!best || score > best.score) best = { score, pts, side, max };
     }
-    b.pts = best.pts; b.side = best.side; b.max = Math.max(prefix ? 1 : 2, best.max);
+    b.pts = best.pts; b.side = best.side; b.max = Math.max(prefix ? b.len : 2, best.max);
   }
 }
 const pointOn = (b, s) => { const f = Math.max(0, Math.min(b.pts.length - 1.001, s / STEPL)), i = Math.floor(f), t = f - i, p = b.pts[i], q = b.pts[i + 1]; return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; };
 const fruitAt = (b, i, k) => { const p = pointOn(b, spotS(i)), z = SIZE[k]; return [p[0], p[1] - z.stem - z.r - .02]; };
-/* Knocks: a falling fruit drops straight down and knocks loose every ripe fruit in its way, which falls and knocks in turn.
-   Worked out once, at the cut, so the aim preview is always exactly right. */
+/* Knocks: a falling fruit drops straight down and knocks loose the first ripe fruit it meets on another branch. One each:
+   knocked fruit do not knock in turn, so a cut can never clear the tree. Worked out at the cut, so the preview is exact. */
 function knocks(drops, hanging, relics) {
-  const kin = k => relics.has('redribbon') && k === 'orange' ? 'cherry' : k, fall = [...drops], out = [];
-  for (const h of [...hanging].sort((a, b) => b.y - a.y)) {
-    const over = fall.filter(f => f.y > h.y + .05 && Math.abs(f.x - h.x) < (SIZE[f.k].w + SIZE[h.k].w) * .85); if (!over.length) continue;
-    const by = over.find(f => kin(f.k) === kin(h.k)) || over[over.length - 1]; out.push({ by, hit: h, match: kin(by.k) === kin(h.k) }); fall.push(h);
-  }
-  return out;
+  const kin = k => relics.has('redribbon') && k === 'orange' ? 'cherry' : k, met = new Map();
+  for (const f of drops) { let t = null; for (const h of hanging) if (h.it.b !== f.it.b && f.y > h.y + .05 && Math.abs(f.x - h.x) < (SIZE[f.k].w + SIZE[h.k].w) * .85 && (!t || h.y > t.y)) t = h; if (t) met.set(t, [...(met.get(t) || []), f]); }
+  return [...met].map(([hit, by]) => { const m = by.find(f => kin(f.k) === kin(hit.k)); return { hit, all: by, by: m || by[0], match: !!m }; });
 }
 
 /* The board: a few branches, each with up to five spots, fed from one shuffled satchel. */
@@ -203,7 +204,7 @@ class Board {
     this.R = mulberry32(seed); this.id = 0; this.branches = []; this.pile = []; this.shape = new Shape(this.R);
     this.bag = this.shuffle([...deck]);
     while (this.branches.length < TUNE.branches) this.sprout(3 + this.int(3));
-    this.refill(this.branches, true);
+    this.fill(TUNE.start0, this.branches, true);
   }
   int(n) { return Math.floor(this.R() * n); }
   shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = this.int(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -223,13 +224,13 @@ class Board {
   }
   gaps(b) { const g = []; for (let i = 0; i < b.len; i++) if (!b.spots[i] && !b.rest[i]) g.push(i); return g; }
   place(k, b, ripe) { const g = this.gaps(b), i = g[this.int(g.length)], it = { id: ++this.id, k, ripe, b }; b.spots[i] = it; return it; }
-  refill(first, ripe) {
-    let guard = 60;
-    while (this.items().length < TUNE.hold && guard--) {
+  // draw n seeds onto the tree; stops early only when there is no room or no seed left
+  fill(n, first, ripe) {
+    while (n > 0) {
       let c = first.filter(b => this.gaps(b).length); if (!c.length) c = this.branches.filter(b => this.gaps(b).length);
-      if (!c.length) { const g = this.branches.filter(b => b.len < b.max); if (!g.length) break; g[this.int(g.length)].len++; continue; }
+      if (!c.length) { const g = this.branches.filter(b => b.len < b.max); if (g.length) { g[this.int(g.length)].len++; continue; } if (this.branches.length >= TUNE.most) break; const b = this.sprout(3); if (b.max < 3) { this.branches.pop(); break; } continue; }
       const k = this.draw(); if (!k) break;
-      this.place(k, c[this.int(c.length)], ripe);
+      this.place(k, c[this.int(c.length)], ripe); n--;
     }
   }
   wither(b) { const i = this.branches.indexOf(b); if (i >= 0) this.branches.splice(i, 1); b.gone = true; }
@@ -242,22 +243,22 @@ class Board {
     if (!b.spots.some(Boolean)) this.wither(b);
     return got;
   }
-  // a discard leaves a gap, so its neighbours now sit side by side; nothing buds there until the cut after next
-  discard(it) { const b = it.b, i = this.lift(it); b.rest[i] = 1; this.pile.push(it.k); if (!b.spots.some(Boolean)) this.wither(b); }
+  // a discard leaves a gap, so its neighbours now sit side by side; nothing buds there this turn
+  discard(it) { const b = it.b, i = this.lift(it); b.rest[i] = 1; this.pile.push(it.k); }
   hanging(skip = []) { return this.branches.flatMap(b => b.spots.map((it, i) => { if (!it || !it.ripe || !SEEDS[it.k].fruit || skip.includes(it)) return null; const [x, y] = fruitAt(b, i, it.k); return { it, k: it.k, x, y }; }).filter(Boolean)); }
   // what would be knocked loose if these fell
   hits(items, relics) { const all = this.hanging(), d = all.filter(h => items.includes(h.it)); return knocks(d, all.filter(h => !items.includes(h.it)), relics); }
-  // after every cut: buds ripen, one or two branches flourish, and the satchel refills the tree
+  // a turn passes after every cut, discard or wait: buds ripen, two branches flourish, and a set number of seeds are drawn
   breathe() {
     for (const it of this.items()) it.ripe = true;
-    for (const b of [...this.branches]) if (!b.spots.some(Boolean) && b.len < 3) this.wither(b);          // knocked bare: it withers and a new one sprouts elsewhere
     while (this.branches.length < TUNE.branches) this.sprout(2);
     const grow = this.shuffle(this.branches.filter(b => b.len < b.max || this.gaps(b).length)).slice(0, TUNE.surge);
     for (const b of grow) b.len = Math.min(b.max, b.len + 1 + this.int(2));
-    this.refill(grow, false);
+    this.fill(TUNE.draw, grow, false);
     for (const b of this.branches) b.rest = b.rest.map(n => Math.max(0, n - 1));
   }
-  ripenAll() { for (const it of this.items()) it.ripe = true; }
+  // a season opens with everything ripe, and never on a bare tree
+  newSeason() { for (const it of this.items()) it.ripe = true; while (this.branches.length < TUNE.branches) this.sprout(3); this.fill(TUNE.start0 - this.items().length, this.branches, true); }
 }
 const startDeck = () => Object.entries(TUNE.start).flatMap(([k, n]) => Array(n).fill(k));
 // packets of three seeds: orchard (fruit), mixed, wildflower
@@ -525,11 +526,9 @@ class BranchView {
   slice(a, b) { const out = [this.at(a)]; for (let i = Math.floor(a / STEPL) + 1; i * STEPL < b - .01 && i < this.pts.length; i++) out.push(this.pts[i].clone()); out.push(this.at(b)); return out; }
   rebuild() { const p = this.slice(0, Math.max(.1, this.grown)), g = tubeGeo(p, this.radii(p.length), 8), old = this.mesh.geometry; this.mesh.geometry = this.mesh.children[0].geometry = g; old.dispose(); }
   update(dt, time) {
-    const want = this.b.gone ? 0 : lenS(this.b.len);
-    if (this.cutS !== undefined && this.grown > this.cutS) this.cutS = undefined;
-    if (Math.abs(this.grown - want) > .003) { this.grown += clamp(want - this.grown, -dt * 1.6, dt * .75); this.rebuild(); }
+    const want = Math.max(this.grown, lenS(this.b.len));                        // wood only ever grows; it leaves the tree by falling
+    if (Math.abs(this.grown - want) > .003) { this.grown += Math.min(want - this.grown, dt * .75); this.rebuild(); }
     for (const p of this.pads) { const t = this.grown > p.userData.s ? 1 : 0; p.userData.k += clamp(t - p.userData.k, -dt * 3, dt * 1.6); p.scale.setScalar(Math.max(.001, easeOut(p.userData.k))); p.rotation.z = Math.sin(time * .9 + p.userData.ph) * .04; }
-    if (this.b.gone && this.grown < .02) { treeG.remove(this.g); branchViews.delete(this.b.id); }
   }
 }
 // the visible form of one seed on the tree: first a bud, then a fruit or an open flower
@@ -694,7 +693,7 @@ let rush = false, slowPulse = 0;
 const ripeBeyond = (b, from) => b.spots.slice(from).filter(i => i && i.ripe);
 function performCut(aim) {
   if (!aim || phase !== 'play' || prunesLeft <= 0 || cutting()) return false;
-  const { bv, s, from } = aim, b = bv.b;
+  const { bv, from } = aim, b = bv.b, s = b.spots.slice(0, from).some(Boolean) ? aim.s : .1;        // nothing left behind the cut: the whole branch comes down
   const hits = board.hits(ripeBeyond(b, from), relicSet()), all = b.spots.slice(from).filter(Boolean).map(i => itemViews.get(i.id)), views = ripeBeyond(b, from).map(i => itemViews.get(i.id)), res = scoreCut(views.map(v => v.k), relicSet());
   prunesLeft--; board.cut(b, from);
   const c = bv.at(s), g = new THREE.Group(); g.position.copy(c); world.add(g);
@@ -707,7 +706,7 @@ function performCut(aim) {
   for (const v of all) { v.state = 'ride'; v.ghost = ghost; v.play = play; treeG.remove(v.group); v.group.position.sub(c); g.add(v.group); }
   for (const v of all) if (!views.includes(v)) { emitBits(v.pos, 2, petalMat(v.L.color), .1); v.remove(); }        // buds go back unopened
   views.forEach((v, i) => { if (v.fruit && !res.on.has(i)) { v.skin(WASTE); release(v, play); v.waste = true; } });
-  bv.grown = s; if (!b.gone) { board.shape.grow(b, board.branches.filter(o => o !== b), Math.max(4, Math.ceil(s / STEPL))); bv.reshape(); } bv.rebuild(); bv.makePads(s);
+  bv.grown = s; if (!b.gone) { board.shape.grow(b, board.branches.filter(o => o !== b), Math.max(4, Math.ceil(s / STEPL))); bv.reshape(); bv.rebuild(); bv.makePads(s); } else { treeG.remove(bv.g); branchViews.delete(b.id); }
   plays.push(play); rush = false;
   if (AC) { const grid = STEP_T, now = AC.currentTime; play.wait = .22 + (grid - ((now + .22 - nextBarTime) % grid + grid) % grid); }
   voice('snip', SCALE[CHORDS[chordIdx].start + 4], .9); emitBits(c, 9, null, .3, 1); emitMotes(c, 0xfff0c0, 12, 1.5);
@@ -715,11 +714,11 @@ function performCut(aim) {
 }
 const WASTE = toon({ color: 0x9a93a4, emissive: 0x2a2436 });
 // what falls on what is settled at the cut: each faller carries the list of fruit it will knock
-function assignHits(play, hits) { for (const h of hits) { const a = itemViews.get(h.by.it.id), b = itemViews.get(h.hit.it.id); if (!a || !b) continue; (a.hits = a.hits || []).push({ v: b, match: h.match }); } for (const h of hits) { const b = itemViews.get(h.hit.it.id); if (b) { board.lose(h.hit.it); b.doomed = true; b.play = play; play.members.add(b); } } }
+function assignHits(play, hits) { for (const h of hits) for (const f of h.all) { const a = itemViews.get(f.it.id), b = itemViews.get(h.hit.it.id); if (a && b) (a.hits = a.hits || []).push({ v: b, match: h.match }); } for (const h of hits) { const b = itemViews.get(h.hit.it.id); if (b) { board.lose(h.hit.it); b.doomed = true; b.play = play; play.members.add(b); } } }
 function release(v, play) {
   if (v.state === 'ride') { const g = v.ghost.group; v.pos.set(0, v.off, .03).add(v.group.position).applyQuaternion(g.quaternion).add(g.position); g.remove(v.group); v.vel.set(0, -.2, 0); }
   else { treeG.remove(v.group); v.vel.set(0, -.3, 0); }
-  v.pos.z = .16 + fxRand() * .08; world.add(v.group); v.group.position.copy(v.pos); v.group.rotation.set(0, 0, 0); v.body.position.set(0, 0, 0); if (v.stem) v.stem.position.y = 0; v.budM.visible = false; v.body.scale.setScalar(1);
+  v.pos.z = .16 + fxRand() * .08; world.add(v.group); v.group.position.copy(v.pos); v.group.rotation.set(0, 0, 0); v.body.position.set(0, 0, 0); if (v.stem) v.stem.position.y = 0; v.budM.visible = false; v.body.scale.setScalar(1); v.group.scale.setScalar(1);
   setDim(v.group, false); v.state = 'fall'; v.play = play; v.life = 0; v.rest = 0; play.members.add(v); falling.push(v);
   itemViews.delete(v.it.id);
 }
@@ -727,7 +726,8 @@ const RISE = i => { const c = CHORDS[chordIdx].start + i; return c < SCALE.lengt
 function worldPos(v) { return v.state === 'ride' ? v.pos.set(0, v.off, .03).add(v.group.position).applyQuaternion(v.ghost.group.quaternion).add(v.ghost.group.position) : v.pos; }
 function stepChain(p) {
   const st = p.res.steps[p.i], v = p.views[st.i], pos = worldPos(v), n = p.i++;
-  p.value = st.value; p.mult = st.mult; v.flash = 1; v.skin(v.L.hi);
+  const was = p.mult; p.value = st.value; p.mult = st.mult; v.flash = 1; v.skin(v.L.hi); explain(st, was, v);
+  if (st.to !== undefined && p.views[st.to]) links.push({ a: v, b: p.views[st.to], t: 1 });
   if (st.type === 'fruit') { voice(v.L.voice, RISE(n), .95); if (n > 5) voice('piano', RISE(n) - 12, .4); emitMotes(pos, v.L.color, 7); }
   else if (st.type === 'flower') { voice('chime', RISE(n), .8); voice('bell', RISE(n) - 12, .45); emitBits(pos, 9, petalMat(v.L.petal), .16, 1); emitMotes(pos, v.L.petal, 12, 1.4); }
   else { pulseRelic(st.tag); voice('celesta', RISE(n), .6); emitMotes(pos, 0xfff0c0, 6); }
@@ -736,7 +736,7 @@ function stepChain(p) {
 }
 function updatePlays(rdt) {
   for (const p of [...plays]) {
-    if (p.cut && p.i < p.res.steps.length) { p.wait -= rdt; if (p.wait <= 0) { stepChain(p); p.wait += STEP_T * (rush ? .45 : 1); if (p.wait < 0) p.wait = 0; } continue; }
+    if (p.cut && p.i < p.res.steps.length) { p.wait -= rdt; if (p.wait <= 0) { stepChain(p); p.wait += STEP_T * (p.res.steps[p.i - 1].type === 'fruit' ? 1 : 2) * (rush ? .45 : 1); if (p.wait < 0) p.wait = 0; } continue; }
     if (p.ghost && p.ghost.ride) { p.ghost.ride = false; for (const v of p.views) if (v.state === 'ride') { emitBits(worldPos(v), 6, petalMat(v.L.petal), .2, .6); v.remove(); } }   // flowers that did nothing still scatter
     if ([...p.members].some(v => !v.landed)) continue;
     if ((p.tail = (p.tail === undefined ? (p.cut ? .25 : .05) : p.tail) - rdt) > 0) continue;
@@ -764,9 +764,19 @@ function discard(v) {
   discardsLeft--; endAim();
   const play = { cut: false, views: [v], value: SEEDS[v.k].value || 0, mult: 1, knocks: 0, members: new Set(), res: { steps: [] }, i: 0 }; plays.push(play);
   if (v.fruit) assignHits(play, board.hits([v.it], relicSet()));
-  board.discard(v.it); if (v.fruit) release(v, play); else { emitBits(v.pos, 14, petalMat(v.L.petal), .2, 1); v.remove(); }
-  voice(v.L.voice || 'chime', SCALE[CHORDS[chordIdx].start + 2], .5); updateHud();
+  board.discard(v.it); board.breathe(); if (v.fruit) release(v, play); else { emitBits(v.pos, 14, petalMat(v.L.petal), .2, 1); v.remove(); }
+  voice(v.L.voice || 'chime', SCALE[CHORDS[chordIdx].start + 2], .5); sync(); updateHud();
 }
+// let a turn pass: it costs a cut, and the tree grows and draws
+let sureWait = 0;
+function waitTurn() {
+  if (phase !== 'play' || cutting() || prunesLeft <= 0) return;
+  if (prunesLeft === 1 && performance.now() - sureWait > 4000) { sureWait = performance.now(); toast('This is your last cut. Tap again to let it go'); return; }
+  prunesLeft--; endAim(); board.breathe(); sync(); updateHud(); [0, 2, 4].forEach((n, i) => voice('chime', SCALE[CHORDS[chordIdx].start + n], .5, AC ? AC.currentTime + i * .1 : 0));
+  for (const it of board.items()) if (!it.ripe) { const w = itemViews.get(it.id); if (w) emitMotes(w.pos, w.L.color, 5, .6); }
+  if (!plays.length && prunesLeft <= 0) gameOver();
+}
+$('waitBtn').addEventListener('click', waitTurn);
 
 /* ---------- physics: fruit fall, bounce off wood and knock ripe fruit loose ---------- */
 const G = 8.5, STEP = 1 / 120, _n = new V3(), _w = new V3();
@@ -852,7 +862,7 @@ canvas.addEventListener('pointerdown', e => {
 });
 function slice(p, q, dt) {                                     // one step of the blade
   if (mode !== 'down' && mode !== 'peek') return; const L = Math.hypot(q.x - p.x, q.y - p.y); if (L < 2 || L / Math.max(4, dt) * 1000 < SWIPE) return;
-  stillAt = performance.now(); endAim(); mode = 'down'; if (!canCut()) return;
+  stillAt = performance.now(); endAim(); showAbout(null); mode = 'down'; if (!canCut()) return;
   const a = crossing(p, q); if (!a) return;
   const ux = (q.x - p.x) / L, uy = (q.y - p.y) / L; slash = { x0: a.x - ux * 90, y0: a.y - uy * 90, x1: a.x + ux * 90, y1: a.y + uy * 90, t: 1 }; mode = 'spent'; performCut(a);     // one swipe, one cut
 }
@@ -864,7 +874,7 @@ canvas.addEventListener('pointermove', e => {
   const q = { x: e.clientX, y: e.clientY, t: e.timeStamp, at: performance.now() }, p = blade[blade.length - 1]; blade.push(q); if (blade.length > 40) blade.shift();
   let k = blade.length - 2; while (k > 0 && q.t - blade[k].t < 40) k--; const far = Math.hypot(q.x - blade[k].x, q.y - blade[k].y), dt = Math.max(4, q.t - blade[k].t), step = Math.hypot(q.x - p.x, q.y - p.y);
   slice(p, q, step ? Math.min(Math.max(4, q.t - p.t), step * dt / Math.max(1, far)) : 1e4);
-  if (mode === 'peek') setAim(aimAt(q));
+  if (mode === 'peek') { setAim(canCut() ? aimAt(q) : null); showAbout(itemNear(q, 34)); }
 });
 function endPointer(e, cancelled) {
   pointers.delete(e.pointerId); if (mode === 'pinch') { if (!pointers.size) { mode = null; pinch = null; } return; } if (e.pointerId !== pointerId) return; pointerId = null;
@@ -875,7 +885,7 @@ function endPointer(e, cancelled) {
     if (cutting()) rush = true;                                // a tap hurries a chain along
     else { let best = 30, f = null; const q = {}; world.updateMatrixWorld(); for (const v of itemViews.values()) if (v.state === 'hang' && !v.doomed && v.it.ripe && v.ripe > .8) { toScreen(v.pos, q); const d = Math.hypot(q.x - e.clientX, q.y - e.clientY); if (d < best) { best = d; f = v; } } if (f) discard(f); }
   }
-  endAim(); mode = null;
+  endAim(); showAbout(null); mode = null;
 }
 canvas.addEventListener('pointerup', e => endPointer(e, false)); canvas.addEventListener('pointercancel', e => endPointer(e, true));
 
@@ -891,22 +901,34 @@ function drawOverlay() {
     for (const { v, by, match } of aim.hits) { toScreen(by.pos, q); toScreen(v.pos, r); tctx.setLineDash([2, 6]); tctx.lineWidth = 1.4; tctx.strokeStyle = match ? 'rgba(255,224,140,.9)' : 'rgba(255,250,235,.55)'; tctx.beginPath(); tctx.moveTo(q.x, q.y + 16); tctx.lineTo(r.x, r.y - 18); tctx.stroke(); tctx.setLineDash([]); tctx.lineWidth = match ? 3 : 1.5; tctx.beginPath(); tctx.arc(r.x, r.y, 20, 0, 6.29); tctx.stroke(); }
     const nx = -Math.sin(aim.dir), ny = Math.cos(aim.dir); tctx.strokeStyle = '#fff6da'; tctx.lineWidth = 3; tctx.beginPath(); tctx.moveTo(aim.x - nx * 13, aim.y - ny * 13); tctx.lineTo(aim.x + nx * 13, aim.y + ny * 13); tctx.stroke();
   }
+  for (const L of [...links]) { L.t -= 1 / 40; if (L.t <= 0) { links.splice(links.indexOf(L), 1); continue; } if (L.a.state !== 'gone') toScreen(worldPos(L.a), L.p = L.p || {}); toScreen(worldPos(L.b), r); if (!L.p) continue; tctx.strokeStyle = `rgba(240,255,205,${L.t})`; tctx.lineWidth = 3; tctx.beginPath(); tctx.moveTo(L.p.x, L.p.y); tctx.quadraticCurveTo((L.p.x + r.x) / 2, Math.min(L.p.y, r.y) - 26, r.x, r.y); tctx.stroke(); }
   if (slash && slash.t > 0) for (const [w, a] of [[14, .25], [2.5, .95]]) { tctx.strokeStyle = `rgba(255,248,226,${a * slash.t})`; tctx.lineWidth = w; tctx.beginPath(); tctx.moveTo(slash.x0, slash.y0); tctx.lineTo(slash.x1, slash.y1); tctx.stroke(); }
 }
+
+/* ---------- saying what a flower or relic just did, beside the running score ---------- */
+const links = [];
+function explain(st, was, v) {
+  const el = $('chWhy'); if (st.type === 'fruit') { if (!el.dataset.keep) el.textContent = ''; return; }
+  const up = Math.round(st.mult - was), eff = st.as === 'lantern' ? '×2' : st.as === 'honey' ? `+${up} for ${up} scored` : 'scores it again';
+  el.innerHTML = st.type === 'relic' ? `<b>${RELICS[st.tag].name}</b> ${st.tag === 'cherrybell' ? '+2' : 'last flower again'}` : `${img(v.k)}<b>${SEEDS[v.k].name}</b> ${v.k === 'orchid' ? 'copies ' + SEEDS[st.as].name + ', ' : ''}${eff}`; el.dataset.keep = '1'; bump(el);
+}
+const about = k => `${img(k)}<span><b>${SEEDS[k].name}</b>${SEEDS[k].text || 'Worth ' + SEEDS[k].value}</span>`;
+function showAbout(v) { const t = $('about'); if (!v) { t.classList.remove('on'); t.dataset.k = ''; return; } if (t.dataset.k !== v.k) { t.innerHTML = about(v.k); t.dataset.k = v.k; } t.classList.add('on'); }
+function itemNear(pt, max) { let best = max, f = null; const q = {}; for (const v of itemViews.values()) if (v.state === 'hang' && !v.doomed) { toScreen(v.ripe > .5 ? v.pos : v.group.position, q); const d = Math.hypot(q.x - pt.x, q.y - pt.y); if (d < best) { best = d; f = v; } } return f; }
 
 /* ---------- readouts ---------- */
 let heat = 0, chainTimer = null;
 const bump = el => { if (el.animate) el.animate([{ transform: 'scale(1.35)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' }); };
 function showChain(p, multChanged) { clearTimeout(chainTimer); $('chain').className = 'on'; $('chVal').textContent = fmt(p.value); $('chX').textContent = '×'; $('chMult').textContent = fmt(p.mult + p.knocks); bump($(multChanged ? 'chMult' : 'chVal')); }
-function showTotal(n) { clearTimeout(chainTimer); $('chain').className = 'on total'; $('chVal').textContent = '+' + fmt(n); $('chX').textContent = ''; $('chMult').textContent = ''; bump($('chVal')); chainTimer = setTimeout(hideChain, 1500); }
-function hideChain() { $('chain').className = ''; }
+function showTotal(n) { clearTimeout(chainTimer); $('chain').className = 'on total'; $('chWhy').textContent = ''; $('chWhy').dataset.keep = ''; $('chVal').textContent = '+' + fmt(n); $('chX').textContent = ''; $('chMult').textContent = ''; bump($('chVal')); chainTimer = setTimeout(hideChain, 1500); }
+function hideChain() { $('chain').className = ''; $('chWhy').textContent = ''; $('chWhy').dataset.keep = ''; }
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
 function pulseRelic(k) { const el = document.querySelector(`#relics [data-relic="${k}"]`); if (el) { el.classList.remove('fire'); void el.offsetWidth; el.classList.add('fire'); } }
 function updateHud() {
   $('coinsHud').textContent = `${coins} coin${coins === 1 ? '' : 's'}`; $('satchelN').textContent = board.bag.length;
   const dots = (id, n, max) => $(id).innerHTML = Array.from({ length: Math.max(n, max) }, (_, i) => `<i class="${i < n ? '' : 'used'}"></i>`).join('');
   dots('notches', prunesLeft, TUNE.prunes); dots('pips', discardsLeft, TUNE.discards);
-  $('seasonHud').textContent = `${PALETTES[(season - 1) % 4].name}, year ${Math.ceil(season / 4)}`;
+  $('waitBtn').disabled = prunesLeft <= 0; $('seasonHud').textContent = `${PALETTES[(season - 1) % 4].name}, year ${Math.ceil(season / 4)}`;
   $('relics').innerHTML = relics.map(k => `<span class="tg" data-relic="${k}" aria-label="${RELICS[k].name}">${RELICS[k].g}</span>`).join('');
 }
 function updateJar(dt) { shownHarvest += (harvest - shownHarvest) * Math.min(1, dt * 5); if (Math.abs(harvest - shownHarvest) < .6) shownHarvest = harvest; const t = `${fmt(shownHarvest)} / ${fmt(offering)}`; if ($('coinText').textContent !== t) { $('coinText').textContent = t; const f = clamp(shownHarvest / offering, 0, 1); $('jarFill').setAttribute('y', 36 - 30 * f); $('jarFill').setAttribute('height', 30 * f); } heat = Math.max(0, heat - dt * (cutting() ? .12 : .6)); $('glow').style.opacity = (heat * .85).toFixed(3); }
@@ -926,7 +948,7 @@ const img = (k, c = '') => `<img class="${c}" src="${ICON[k]}" alt="${SEEDS[k].n
 
 /* ---------- seasons, satchel and the travelling salesman ---------- */
 function startSeason(n) {
-  season = n; offering = offeringFor(n); harvest = shownHarvest = 0; prunesLeft = TUNE.prunes; discardsLeft = TUNE.discards; phase = 'play'; board.ripenAll(); sync(); applyPalette(n);
+  season = n; offering = offeringFor(n); harvest = shownHarvest = 0; prunesLeft = TUNE.prunes; discardsLeft = TUNE.discards; phase = 'play'; board.newSeason(); sync(); applyPalette(n);
   updateHud(); $('coinText').textContent = ''; toast(n > 1 ? `${PALETTES[(n - 1) % 4].name}. The spirit asks for ${fmt(offering)}` : `The spirit asks for ${fmt(offering)}`);
 }
 function newRun() {
@@ -1006,7 +1028,7 @@ function drift(dt) { if ((nextDrift -= dt) > 0) return; nextDrift = palette.ever
 let last = performance.now(), acc = 0, ts = 1, clockT = 0;
 function loop(now) {
   const rdt = Math.min(.05, (now - last) / 1000); last = now;
-  if (mode === 'down' && now - stillAt > PEEK_MS && canCut()) { mode = 'peek'; setAim(aimAt(blade[blade.length - 1])); }
+  if (mode === 'down' && now - stillAt > PEEK_MS && phase === 'play') { mode = 'peek'; const q = blade[blade.length - 1]; if (canCut()) setAim(aimAt(q)); showAbout(itemNear(q, 34)); }
   slowPulse = Math.max(0, slowPulse - rdt); ts += ((slowPulse > 0 ? .4 : 1) - ts) * Math.min(1, rdt * 10); const dt = rdt * ts; clockT += rdt; acc += dt;
   let n = 0; while (acc >= STEP && n++ < 12) { physics(STEP); acc -= STEP; }
   for (const m of crown.children) m.rotation.z = Math.sin(clockT * .5 + m.userData.ph) * .02;
@@ -1014,10 +1036,11 @@ function loop(now) {
   placeCamera(); if (slash) slash.t -= rdt * 2.5;
   for (const v of [...branchViews.values()]) v.update(rdt, clockT);
   for (const v of itemViews.values()) if (v.state === 'hang') v.update(rdt, clockT);
+  for (const p of plays) for (const v of p.views) if (v.state === 'ride' && v.flash > 0) { v.flash = Math.max(0, v.flash - rdt * 2.2); v.group.scale.setScalar(1 + .55 * v.flash); }
   updatePlays(rdt); updateFalling(dt, rdt); updateFx(rdt, clockT); drift(rdt); updateJar(rdt); drawOverlay(); renderer.render(scene, camera); requestAnimationFrame(loop);
 }
 drawIcons(); resize(); newRun(); requestAnimationFrame(loop);
-window.__orchard = { get board() { return board; }, get views() { return itemViews; }, get branches() { return branchViews; }, get plays() { return plays; }, get falling() { return falling; }, get relics() { return relics; }, set relics(r) { relics = r; updateHud(); }, get shop() { return shop; }, world, info: renderer.info, aimAt, aimFor, performCut, discard, toScreen, spotS, scoreCut, shopAct, closeShop, newRun, sync, applyPalette, startSeason, setCoins(n) { coins = n; updateHud(); }, clearBoard() { clearViews(); }, ripe() { return hangingFruit().length; },
+window.__orchard = { get board() { return board; }, get views() { return itemViews; }, get branches() { return branchViews; }, get plays() { return plays; }, get falling() { return falling; }, get relics() { return relics; }, set relics(r) { relics = r; updateHud(); }, get shop() { return shop; }, world, info: renderer.info, waitTurn, aimAt, aimFor, performCut, discard, toScreen, spotS, scoreCut, shopAct, closeShop, newRun, sync, applyPalette, startSeason, setCoins(n) { coins = n; updateHud(); }, clearBoard() { clearViews(); }, ripe() { return hangingFruit().length; },
   get state() { return { season, offering, harvest, prunesLeft, discardsLeft, coins, phase, mode, best: stats.best, aim: aim && { b: aim.bv.b.id, from: aim.from, total: aim.res.total } }; } };
 
 })();

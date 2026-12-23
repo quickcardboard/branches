@@ -253,11 +253,9 @@ class BranchView {
   slice(a, b) { const out = [this.at(a)]; for (let i = Math.floor(a / STEPL) + 1; i * STEPL < b - .01 && i < this.pts.length; i++) out.push(this.pts[i].clone()); out.push(this.at(b)); return out; }
   rebuild() { const p = this.slice(0, Math.max(.1, this.grown)), g = tubeGeo(p, this.radii(p.length), 8), old = this.mesh.geometry; this.mesh.geometry = this.mesh.children[0].geometry = g; old.dispose(); }
   update(dt, time) {
-    const want = this.b.gone ? 0 : lenS(this.b.len);
-    if (this.cutS !== undefined && this.grown > this.cutS) this.cutS = undefined;
-    if (Math.abs(this.grown - want) > .003) { this.grown += clamp(want - this.grown, -dt * 1.6, dt * .75); this.rebuild(); }
+    const want = Math.max(this.grown, lenS(this.b.len));                        // wood only ever grows; it leaves the tree by falling
+    if (Math.abs(this.grown - want) > .003) { this.grown += Math.min(want - this.grown, dt * .75); this.rebuild(); }
     for (const p of this.pads) { const t = this.grown > p.userData.s ? 1 : 0; p.userData.k += clamp(t - p.userData.k, -dt * 3, dt * 1.6); p.scale.setScalar(Math.max(.001, easeOut(p.userData.k))); p.rotation.z = Math.sin(time * .9 + p.userData.ph) * .04; }
-    if (this.b.gone && this.grown < .02) { treeG.remove(this.g); branchViews.delete(this.b.id); }
   }
 }
 // the visible form of one seed on the tree: first a bud, then a fruit or an open flower

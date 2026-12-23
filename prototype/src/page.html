@@ -1,4 +1,10 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
 <title>Orchard</title>
+<meta name="claude:search" content="A relaxing 3D strategy roguelike about a magical fruit tree, played on a phone in portrait. The player cuts branches so neighbouring fruit match, flowers multiply the score in a chain, and seed packets and relics build a deck between seasons. Similar in spirit to Balatro and Luck be a Landlord.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito:wght@500;700&display=swap">
 <style>
@@ -41,6 +47,8 @@ h1, h2 { font-family: var(--display); font-weight: 600; margin: 0; text-wrap: ba
 #start { transition: opacity .8s; pointer-events: none; } #start.gone { opacity: 0; visibility: hidden; transition: opacity .8s, visibility 0s .8s; } #begin { pointer-events: auto; } #start.gone #begin { pointer-events: none; } #over { display: none; } #over.on { display: grid; }
 @media (prefers-reduced-motion: reduce) { #jar.paid, .tg.fire { animation: none; } }
 </style>
+</head>
+<body>
 <canvas id="stage" aria-label="A fruit tree you can cut and pick"></canvas><div id="glow"></div><canvas id="trail"></canvas>
 <div id="hud">
   <div class="cluster">
@@ -76,3 +84,5 @@ h1, h2 { font-family: var(--display); font-weight: 600; margin: 0; text-wrap: ba
 /*@PLAY*/
 })();
 </script>
+</body>
+</html>

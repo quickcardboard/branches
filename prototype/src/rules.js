@@ -30,7 +30,7 @@ const RELICS = {
   fullmoon:   { name: 'Full moon', g: 'Fm', price: 6, text: 'If the cut wastes no fruit, its last flower triggers twice more' },
   // knocks, and the branches they shake
   windfall:   { name: 'Windfall bell', g: 'Wb', price: 6, text: 'Every knocked fruit adds 1 mult, matching or not' },
-  basket:     { name: 'Straw basket', g: 'Sb', price: 6, text: 'Knocked fruit add their value too' },
+  basket:     { name: 'Straw basket', g: 'Sb', price: 6, text: 'Fruit knocked by their own kind add their value too' },
   echo:       { name: 'Echoing bough', g: 'Eb', price: 6, text: '+2 mult for each branch that loses fruit to a knock' },
   pollen:     { name: 'Pollen drift', g: 'Pd', price: 6, text: 'Flowers on a branch that loses fruit to a knock act as well, and stay on the tree' },
   graft:      { name: 'Graft knot', g: 'Gk', price: 5, text: 'Where fruit is knocked loose, a ripe copy of the fruit that hit it grows' },
@@ -197,7 +197,7 @@ class Board {
   /* Everything a cut is worth: its chain, then what it knocks loose, then relics that look at the whole cut. Changes nothing. */
   play(items, relics) {
     relics.mem = this.mem; const M = this.mem, res = scoreCut(items.map(i => i.k), relics), hits = this.hits(items, relics), after = [];
-    const adds = h => h.match || relics.has('windfall') ? 1 : 0, vals = h => relics.has('basket') ? worth(h.hit.k, relics) : 0;
+    const adds = h => h.match || relics.has('windfall') ? 1 : 0, vals = h => h.match && relics.has('basket') ? worth(h.hit.k, relics) : 0;
     let value = res.value + hits.reduce((a, h) => a + vals(h), 0), mult = res.mult + hits.reduce((a, h) => a + adds(h), 0);
     const step = (tag, say, more) => after.push({ tag, say, value, mult, ...more });
     const plus = (tag, n) => { if (relics.has(tag) && n) { mult += n; step(tag, '+' + n + ' mult'); } };

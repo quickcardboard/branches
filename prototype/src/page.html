@@ -9,12 +9,13 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito:wght@500;700&display=swap">
 <style>
 /* One full-bleed portrait stage, a thin strip on top, the satchel in the corner. The sky follows the season. */
-:root { --sky0: #39508a; --sky1: #a78fbd; --sky2: #f3bfb4; --sky3: #ffe3bd; --ink: #fff8ee; --soft: rgba(255,248,238,.74); --gold: #ffdc8c; --panel: rgba(38,30,58,.95); --card: rgba(255,248,238,.08); --line: rgba(255,248,238,.2);
+:root { --ink: #fff8ee; --soft: rgba(255,248,238,.74); --gold: #ffdc8c; --panel: rgba(38,30,58,.95); --card: rgba(255,248,238,.08); --line: rgba(255,248,238,.2);
   --display: 'Fraunces', 'Iowan Old Style', Georgia, serif; --ui: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --l: max(16px, env(safe-area-inset-left, 0px)); --r: max(16px, env(safe-area-inset-right, 0px)); --t: env(safe-area-inset-top, 0px); --b: env(safe-area-inset-bottom, 0px); color-scheme: dark; }
 html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
-body { background: linear-gradient(180deg, var(--sky0) 0%, var(--sky1) 42%, var(--sky2) 74%, var(--sky3) 92%); color: var(--ink); font-family: var(--ui); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+body { background: #a59ccb; color: var(--ink); font-family: var(--ui); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 button { font: inherit; color: inherit; cursor: pointer; } button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+#back { position: fixed; inset: 0; width: 100%; height: 100%; } #sky { position: fixed; inset: 0 0 auto; height: 50%; overflow: hidden; } #clouds { position: absolute; left: 0; top: 0; width: 200%; height: 100%; animation: clouds 160s linear infinite; } @keyframes clouds { to { transform: translateX(-50%); } }
 #stage, #trail, #glow { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; } #trail, #glow { pointer-events: none; }
 #glow { opacity: 0; background: radial-gradient(90% 60% at 50% 45%, rgba(255,214,130,.34), transparent 75%), radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(255,190,110,.5) 100%); }
 #hud { position: fixed; top: 0; left: 0; right: 0; padding: calc(var(--t) + 12px) var(--r) 0 var(--l); display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; pointer-events: none; text-shadow: 0 1px 6px rgba(30,20,50,.45); }
@@ -33,7 +34,7 @@ button { font: inherit; color: inherit; cursor: pointer; } button:focus-visible 
 #tip { position: fixed; z-index: 30; width: 200px; padding: 10px 12px; border-radius: 10px; background: var(--panel); color: var(--soft); font-size: 13px; line-height: 1.4; display: none; pointer-events: none; } #tip.on { display: block; } #tip b { display: block; color: var(--ink); }
 #toast { position: fixed; left: 24px; right: 24px; bottom: calc(var(--b) + 84px); text-align: center; font: 500 18px var(--display); opacity: 0; pointer-events: none; text-shadow: 0 1px 10px rgba(30,20,50,.8); } #toast.show { animation: toast 2.8s ease-out; }
 @keyframes toast { 0% { opacity: 0; transform: translateY(6px); } 12%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-#foot { position: fixed; left: var(--l); right: var(--r); bottom: calc(var(--b) + 14px); display: flex; align-items: center; justify-content: space-between; pointer-events: none; text-shadow: 0 1px 6px rgba(30,20,50,.5); } #turnHint { font-size: 13px; color: var(--ink); transition: opacity 1.5s; } #ver { font-size: 11px; color: var(--soft); }
+#foot { position: fixed; left: var(--l); right: var(--r); bottom: calc(var(--b) + 14px); display: flex; align-items: center; justify-content: space-between; pointer-events: none; text-shadow: 0 1px 6px rgba(30,20,50,.5); } #ver { font-size: 11px; color: var(--soft); }
 #satchelBtn { width: auto; height: 44px; border-radius: 22px; display: flex; gap: 8px; align-items: center; padding: 0 14px; font-weight: 700; background: rgba(38,30,58,.55); }
 .sheet { position: fixed; inset: 0; display: none; background: rgba(30,23,48,.93); overflow-y: auto; -webkit-overflow-scrolling: touch; padding: calc(var(--t) + 18px) var(--r) calc(var(--b) + 96px) var(--l); z-index: 10; } .sheet.on { display: block; } .inner { max-width: 30rem; margin: 0 auto; }
 h1, h2 { font-family: var(--display); font-weight: 600; margin: 0; text-wrap: balance; } h2 { font-size: 26px; } h3 { font: 600 17px var(--display); margin: 22px 0 9px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; } h3 span { font: 500 12.5px var(--ui); color: var(--soft); text-align: right; }
@@ -45,10 +46,11 @@ h1, h2 { font-family: var(--display); font-weight: 600; margin: 0; text-wrap: ba
 .main { font: 700 16px var(--ui); color: #2f2440; background: var(--gold); border: 0; border-radius: 999px; padding: 14px 30px; } .dock { position: fixed; left: 0; right: 0; bottom: 0; padding: 14px 16px calc(var(--b) + 16px); display: grid; justify-items: center; background: linear-gradient(transparent, rgba(30,23,48,.98) 35%); pointer-events: none; } .dock > * { pointer-events: auto; min-width: 15rem; }
 .veil { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(38,30,58,.6); padding: 0 24px; z-index: 12; } .card { max-width: 21rem; text-align: center; display: grid; gap: 14px; justify-items: center; } .card h1 { font-size: 42px; line-height: 1.05; } .card p { margin: 0; font-size: 15.5px; line-height: 1.5; color: var(--ink); } .card ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; font-size: 14.5px; color: var(--soft); } .card li b { color: var(--ink); }
 #start { transition: opacity .8s; pointer-events: none; } #start.gone { opacity: 0; visibility: hidden; transition: opacity .8s, visibility 0s .8s; } #begin { pointer-events: auto; } #start.gone #begin { pointer-events: none; } #over { display: none; } #over.on { display: grid; }
-@media (prefers-reduced-motion: reduce) { #jar.paid, .tg.fire { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #clouds, #jar.paid, .tg.fire { animation: none; } }
 </style>
 </head>
 <body>
+<canvas id="back"></canvas><div id="sky"><canvas id="clouds"></canvas></div>
 <canvas id="stage" aria-label="A fruit tree you can cut and pick"></canvas><div id="glow"></div><canvas id="trail"></canvas>
 <div id="hud">
   <div class="cluster">
@@ -66,14 +68,14 @@ h1, h2 { font-family: var(--display); font-weight: 600; margin: 0; text-wrap: ba
 <div id="chain" class=""><span id="chVal"></span><span id="chX"></span><span id="chMult"></span></div>
 <div id="relics" aria-label="Your relics"></div>
 <div id="tip"></div><div id="toast" aria-live="polite"></div>
-<div id="foot"><button class="icon-btn" id="satchelBtn" aria-label="Open the satchel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7c0-5 8-5 8 0"/><path d="M5 8h14l1.5 9c.3 2-1 4-3.5 4h-10c-2.5 0-3.8-2-3.5-4z"/><path d="M4.5 12c4 3 11 3 15 0"/></svg><span id="satchelN"></span></button><span id="turnHint">drag the ground to turn</span><div style="text-align:right"><div id="coinsHud"></div><div id="ver">v10</div></div></div>
+<div id="foot"><button class="icon-btn" id="satchelBtn" aria-label="Open the satchel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7c0-5 8-5 8 0"/><path d="M5 8h14l1.5 9c.3 2-1 4-3.5 4h-10c-2.5 0-3.8-2-3.5-4z"/><path d="M4.5 12c4 3 11 3 15 0"/></svg><span id="satchelN"></span></button><div style="text-align:right"><div id="coinsHud"></div><div id="ver">v10.1</div></div></div>
 <div id="satchel" class="sheet" aria-label="Your satchel"><div class="inner"><h2>Your satchel</h2><p class="note">Seeds still to be drawn, out of all you own. Cut and fallen seeds return when it runs dry.</p><div id="satchelList" class="stack" style="margin-top:14px"></div>
   <h3>How a cut scores</h3><p class="note">Neighbouring fruit that are all alike, or all different, set the multiplier: three in a row make ×3. Then the chain runs from your cut to the tip. Fruit add value and flowers change the multiplier, so order matters.</p>
   <button id="restart" class="skip" style="width:100%;margin-top:22px">Start a new tree</button></div><div class="dock"><button id="closeSatchel" class="main">Back to the tree</button></div></div>
 <div id="shop" class="sheet" aria-label="The travelling salesman"><div class="inner"><header id="cart"><h2>The travelling salesman</h2><p id="payout"></p><p id="wallet"></p></header><div id="shelf"></div></div><div class="dock"><button id="nextSeason" class="main"></button></div></div>
 <div id="over" class="veil"><div class="card"><h1>The tree falls dormant</h1><p id="overText"></p><button id="again" class="main">Plant a new tree</button></div></div>
 <div id="start" class="veil"><div class="card"><h1>Orchard</h1><p>Cut a branch where neighbouring fruit are all alike or all different. Fruit add value; flowers grow the multiplier.</p>
-  <ul><li><b>Drag</b> onto a branch and slide along it</li><li><b>Flick</b> across it to cut, or lift to cancel</li><li><b>Tap</b> a fruit or flower to swap it for a new seed</li></ul><button id="begin" class="main">Begin, with sound</button></div></div>
+  <ul><li><b>Swipe</b> across a branch to cut it</li><li><b>Rest a finger</b> on it first to see what will score</li><li><b>Tap</b> a fruit or flower to discard it, so its neighbours sit side by side</li></ul><button id="begin" class="main">Begin, with sound</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (() => {

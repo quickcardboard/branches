@@ -9,12 +9,13 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito:wght@500;700&display=swap">
 <style>
 /* One full-bleed portrait stage, a thin strip on top, the satchel in the corner. The sky follows the season. */
-:root { --sky0: #39508a; --sky1: #a78fbd; --sky2: #f3bfb4; --sky3: #ffe3bd; --ink: #fff8ee; --soft: rgba(255,248,238,.74); --gold: #ffdc8c; --panel: rgba(38,30,58,.95); --card: rgba(255,248,238,.08); --line: rgba(255,248,238,.2);
+:root { --ink: #fff8ee; --soft: rgba(255,248,238,.74); --gold: #ffdc8c; --panel: rgba(38,30,58,.95); --card: rgba(255,248,238,.08); --line: rgba(255,248,238,.2);
   --display: 'Fraunces', 'Iowan Old Style', Georgia, serif; --ui: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --l: max(16px, env(safe-area-inset-left, 0px)); --r: max(16px, env(safe-area-inset-right, 0px)); --t: env(safe-area-inset-top, 0px); --b: env(safe-area-inset-bottom, 0px); color-scheme: dark; }
 html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
-body { background: linear-gradient(180deg, var(--sky0) 0%, var(--sky1) 42%, var(--sky2) 74%, var(--sky3) 92%); color: var(--ink); font-family: var(--ui); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+body { background: #a59ccb; color: var(--ink); font-family: var(--ui); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 button { font: inherit; color: inherit; cursor: pointer; } button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+#back { position: fixed; inset: 0; width: 100%; height: 100%; } #sky { position: fixed; inset: 0 0 auto; height: 50%; overflow: hidden; } #clouds { position: absolute; left: 0; top: 0; width: 200%; height: 100%; animation: clouds 160s linear infinite; } @keyframes clouds { to { transform: translateX(-50%); } }
 #stage, #trail, #glow { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; } #trail, #glow { pointer-events: none; }
 #glow { opacity: 0; background: radial-gradient(90% 60% at 50% 45%, rgba(255,214,130,.34), transparent 75%), radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(255,190,110,.5) 100%); }
 #hud { position: fixed; top: 0; left: 0; right: 0; padding: calc(var(--t) + 12px) var(--r) 0 var(--l); display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; pointer-events: none; text-shadow: 0 1px 6px rgba(30,20,50,.45); }
@@ -33,7 +34,7 @@ button { font: inherit; color: inherit; cursor: pointer; } button:focus-visible 
 #tip { position: fixed; z-index: 30; width: 200px; padding: 10px 12px; border-radius: 10px; background: var(--panel); color: var(--soft); font-size: 13px; line-height: 1.4; display: none; pointer-events: none; } #tip.on { display: block; } #tip b { display: block; color: var(--ink); }
 #toast { position: fixed; left: 24px; right: 24px; bottom: calc(var(--b) + 84px); text-align: center; font: 500 18px var(--display); opacity: 0; pointer-events: none; text-shadow: 0 1px 10px rgba(30,20,50,.8); } #toast.show { animation: toast 2.8s ease-out; }
 @keyframes toast { 0% { opacity: 0; transform: translateY(6px); } 12%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-#foot { position: fixed; left: var(--l); right: var(--r); bottom: calc(var(--b) + 14px); display: flex; align-items: center; justify-content: space-between; pointer-events: none; text-shadow: 0 1px 6px rgba(30,20,50,.5); } #turnHint { font-size: 13px; color: var(--ink); transition: opacity 1.5s; } #ver { font-size: 11px; color: var(--soft); }
+#foot { position: fixed; left: var(--l); right: var(--r); bottom: calc(var(--b) + 14px); display: flex; align-items: center; justify-content: space-between; pointer-events: none; text-shadow: 0 1px 6px rgba(30,20,50,.5); } #ver { font-size: 11px; color: var(--soft); }
 #satchelBtn { width: auto; height: 44px; border-radius: 22px; display: flex; gap: 8px; align-items: center; padding: 0 14px; font-weight: 700; background: rgba(38,30,58,.55); }
 .sheet { position: fixed; inset: 0; display: none; background: rgba(30,23,48,.93); overflow-y: auto; -webkit-overflow-scrolling: touch; padding: calc(var(--t) + 18px) var(--r) calc(var(--b) + 96px) var(--l); z-index: 10; } .sheet.on { display: block; } .inner { max-width: 30rem; margin: 0 auto; }
 h1, h2 { font-family: var(--display); font-weight: 600; margin: 0; text-wrap: balance; } h2 { font-size: 26px; } h3 { font: 600 17px var(--display); margin: 22px 0 9px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; } h3 span { font: 500 12.5px var(--ui); color: var(--soft); text-align: right; }
@@ -45,10 +46,11 @@ h1, h2 { font-family: var(--display); font-weight: 600; margin: 0; text-wrap: ba
 .main { font: 700 16px var(--ui); color: #2f2440; background: var(--gold); border: 0; border-radius: 999px; padding: 14px 30px; } .dock { position: fixed; left: 0; right: 0; bottom: 0; padding: 14px 16px calc(var(--b) + 16px); display: grid; justify-items: center; background: linear-gradient(transparent, rgba(30,23,48,.98) 35%); pointer-events: none; } .dock > * { pointer-events: auto; min-width: 15rem; }
 .veil { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(38,30,58,.6); padding: 0 24px; z-index: 12; } .card { max-width: 21rem; text-align: center; display: grid; gap: 14px; justify-items: center; } .card h1 { font-size: 42px; line-height: 1.05; } .card p { margin: 0; font-size: 15.5px; line-height: 1.5; color: var(--ink); } .card ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; font-size: 14.5px; color: var(--soft); } .card li b { color: var(--ink); }
 #start { transition: opacity .8s; pointer-events: none; } #start.gone { opacity: 0; visibility: hidden; transition: opacity .8s, visibility 0s .8s; } #begin { pointer-events: auto; } #start.gone #begin { pointer-events: none; } #over { display: none; } #over.on { display: grid; }
-@media (prefers-reduced-motion: reduce) { #jar.paid, .tg.fire { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #clouds, #jar.paid, .tg.fire { animation: none; } }
 </style>
 </head>
 <body>
+<canvas id="back"></canvas><div id="sky"><canvas id="clouds"></canvas></div>
 <canvas id="stage" aria-label="A fruit tree you can cut and pick"></canvas><div id="glow"></div><canvas id="trail"></canvas>
 <div id="hud">
   <div class="cluster">
@@ -66,14 +68,14 @@ h1, h2 { font-family: var(--display); font-weight: 600; margin: 0; text-wrap: ba
 <div id="chain" class=""><span id="chVal"></span><span id="chX"></span><span id="chMult"></span></div>
 <div id="relics" aria-label="Your relics"></div>
 <div id="tip"></div><div id="toast" aria-live="polite"></div>
-<div id="foot"><button class="icon-btn" id="satchelBtn" aria-label="Open the satchel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7c0-5 8-5 8 0"/><path d="M5 8h14l1.5 9c.3 2-1 4-3.5 4h-10c-2.5 0-3.8-2-3.5-4z"/><path d="M4.5 12c4 3 11 3 15 0"/></svg><span id="satchelN"></span></button><span id="turnHint">drag the ground to turn</span><div style="text-align:right"><div id="coinsHud"></div><div id="ver">v10</div></div></div>
+<div id="foot"><button class="icon-btn" id="satchelBtn" aria-label="Open the satchel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7c0-5 8-5 8 0"/><path d="M5 8h14l1.5 9c.3 2-1 4-3.5 4h-10c-2.5 0-3.8-2-3.5-4z"/><path d="M4.5 12c4 3 11 3 15 0"/></svg><span id="satchelN"></span></button><div style="text-align:right"><div id="coinsHud"></div><div id="ver">v10.1</div></div></div>
 <div id="satchel" class="sheet" aria-label="Your satchel"><div class="inner"><h2>Your satchel</h2><p class="note">Seeds still to be drawn, out of all you own. Cut and fallen seeds return when it runs dry.</p><div id="satchelList" class="stack" style="margin-top:14px"></div>
   <h3>How a cut scores</h3><p class="note">Neighbouring fruit that are all alike, or all different, set the multiplier: three in a row make ×3. Then the chain runs from your cut to the tip. Fruit add value and flowers change the multiplier, so order matters.</p>
   <button id="restart" class="skip" style="width:100%;margin-top:22px">Start a new tree</button></div><div class="dock"><button id="closeSatchel" class="main">Back to the tree</button></div></div>
 <div id="shop" class="sheet" aria-label="The travelling salesman"><div class="inner"><header id="cart"><h2>The travelling salesman</h2><p id="payout"></p><p id="wallet"></p></header><div id="shelf"></div></div><div class="dock"><button id="nextSeason" class="main"></button></div></div>
 <div id="over" class="veil"><div class="card"><h1>The tree falls dormant</h1><p id="overText"></p><button id="again" class="main">Plant a new tree</button></div></div>
 <div id="start" class="veil"><div class="card"><h1>Orchard</h1><p>Cut a branch where neighbouring fruit are all alike or all different. Fruit add value; flowers grow the multiplier.</p>
-  <ul><li><b>Drag</b> onto a branch and slide along it</li><li><b>Flick</b> across it to cut, or lift to cancel</li><li><b>Tap</b> a fruit or flower to swap it for a new seed</li></ul><button id="begin" class="main">Begin, with sound</button></div></div>
+  <ul><li><b>Swipe</b> across a branch to cut it</li><li><b>Rest a finger</b> on it first to see what will score</li><li><b>Tap</b> a fruit or flower to discard it, so its neighbours sit side by side</li></ul><button id="begin" class="main">Begin, with sound</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (() => {
@@ -81,27 +83,27 @@ h1, h2 { font-family: var(--display); font-weight: 600; margin: 0; text-wrap: ba
 /* ---------- RULES: pure game logic, no drawing. The balance bots in sim/v10.js run this same file. ---------- */
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const TUNE = {
-  hold: 14, branches: 5, slots: 8, spots: 5, surge: 2,
-  prunes: 6, discards: 5, offering: [60, 90, 130, 180, 250, 340, 460, 610], offeringGrowth: 1.25,
-  start: { bellberry: 6, cherry: 5, apple: 5, pear: 3, lantern: 1 },
+  hold: 14, branches: 5, spots: 5, surge: 2,
+  prunes: 6, discards: 5, offering: [60, 85, 120, 165, 225, 300, 395, 510], offeringGrowth: 1.25,
+  start: { bellberry: 6, cherry: 5, orange: 5, pear: 3, lantern: 1 },
   basePay: 4, winterPay: 6, interestCap: 5, relicSlots: 5, packetPrice: 4, compostPrice: 3, rerollPrice: 2,
 };
 // fruit make the pattern; flowers change the score
 const SEEDS = {
   bellberry: { name: 'Bellberry', plural: 'Bellberries', fruit: true, value: 1 },
   cherry:    { name: 'Cherry', plural: 'Cherries', fruit: true, value: 2 },
-  apple:     { name: 'Apple', plural: 'Apples', fruit: true, value: 4 },
+  orange:     { name: 'Orange', plural: 'Oranges', fruit: true, value: 4 },
   pear:      { name: 'Pear', plural: 'Pears', fruit: true, value: 8 },
   mistletoe: { name: 'Mistletoe', plural: 'Mistletoes', text: 'Scoring fruit beside it score once more' },
   honey:     { name: 'Honeybloom', plural: 'Honeyblooms', text: '+1 mult for every fruit scored so far in the chain' },
   lantern:   { name: 'Lanternflower', plural: 'Lanternflowers', text: '×2 mult' },
   orchid:    { name: 'Mirror orchid', plural: 'Mirror orchids', text: 'Copies the flower before it, on the cut side' },
 };
-const FRUITS = ['bellberry', 'cherry', 'apple', 'pear'], FLOWERS = ['mistletoe', 'honey', 'lantern', 'orchid'];
+const FRUITS = ['bellberry', 'cherry', 'orange', 'pear'], FLOWERS = ['mistletoe', 'honey', 'lantern', 'orchid'];
 const RELICS = {
   cherrybell: { name: 'Cherry bell', g: 'Cb', price: 6, text: '+2 mult each time a Cherry scores' },
   fullmoon:   { name: 'Full moon', g: 'Fm', price: 6, text: 'If the cut wastes no fruit, its last flower triggers again' },
-  redribbon:  { name: 'Red ribbon', g: 'Rr', price: 6, text: 'Cherries and Apples count as the same fruit' },
+  redribbon:  { name: 'Red ribbon', g: 'Rr', price: 6, text: 'Cherries and Oranges count as the same fruit' },
 };
 const offeringFor = s => { const o = TUNE.offering; return s <= o.length ? o[s - 1] : Math.round(o[o.length - 1] * Math.pow(TUNE.offeringGrowth, s - o.length) / 10) * 10; };
 
@@ -134,7 +136,7 @@ function runChain(kinds, on, relics) {
 function scoreCut(kinds, relics = new Set()) {
   const fr = []; kinds.forEach((k, i) => { if (SEEDS[k].fruit) fr.push(i); });
   if (!fr.length) return { steps: [], value: 0, mult: 0, total: 0, on: new Set(), wasted: 0, name: '' };
-  const kin = k => relics.has('redribbon') && k === 'apple' ? 'cherry' : k;
+  const kin = k => relics.has('redribbon') && k === 'orange' ? 'cherry' : k;
   let best = null;
   for (let a = 0; a < fr.length; a++) for (let b = a; b < fr.length; b++) {
     const ks = fr.slice(a, b + 1).map(i => kinds[i]), alike = ks.every(k => kin(k) === kin(ks[0])), medley = new Set(ks).size === ks.length;
@@ -145,12 +147,62 @@ function scoreCut(kinds, relics = new Set()) {
   return best;
 }
 
+/* The shape of the tree, flat: x across, y up. Branches sprout anywhere on the trunk or its limbs that has room. */
+const SPOT = .35, FIRST = .5, STEPL = .05, spotS = i => FIRST + i * SPOT, lenS = n => n ? spotS(n - 1) + .2 : .16;
+const SIZE = { bellberry: { r: .115, w: .115, stem: .09 }, cherry: { r: .135, w: .18, stem: .13 }, orange: { r: .155, w: .155, stem: .06 }, pear: { r: .185, w: .17, stem: .05 } };
+const FRAME = { x: 1.72, top: 6.15, low: 1.5 };
+class Shape {
+  constructor(R) {
+    this.R = R; const s = R() < .5 ? -1 : 1, j = a => (R() - .5) * a, lean = (.1 + R() * .28) * s, top = 5.5 + R() * .4;
+    this.limbs = [this.curve([[0, -.15], [j(.1), .7], [lean, 1.6], [lean * .2 + j(.2), 2.7], [-lean * .8, 3.8], [-lean * .2 + j(.2), 4.8], [lean + j(.2), top]])];
+    // no, one or two heavy limbs give every run its own silhouette
+    const n = R() < .2 ? 0 : R() < .6 ? 1 : 2; let side = R() < .5 ? -1 : 1, y = 1.7 + R() * .9;
+    for (let i = 0; i < n; i++, side = -side, y += .5 + R() * .7) { const o = this.on(this.limbs[0], y), out = .75 + R() * .35, h = 1.5 + R() * 1.1; this.limbs.push(this.curve([[o[0], y], [o[0] + side * out * .5, y + h * .22], [side * out, y + h * .55], [side * (out + j(.25)), Math.min(5.7, y + h)]])); }
+  }
+  curve(P) { const out = [], c = (a, b, d, e, t) => .5 * (2 * b + (d - a) * t + (2 * a - 5 * b + 4 * d - e) * t * t + (3 * b - a - 3 * d + e) * t * t * t); for (let i = 0; i < P.length - 1; i++) { const a = P[Math.max(0, i - 1)], b = P[i], d = P[i + 1], e = P[Math.min(P.length - 1, i + 2)], n = Math.max(4, Math.round(Math.hypot(d[0] - b[0], d[1] - b[1]) / .11)); for (let k = 0; k < n; k++) out.push([c(a[0], b[0], d[0], e[0], k / n), c(a[1], b[1], d[1], e[1], k / n)]); } out.push(P[P.length - 1]); return out; }
+  on(l, y) { for (let i = 1; i < l.length; i++) if (l[i][1] >= y) return l[i]; return l[l.length - 1]; }
+  // try many curves; keep one that has room for at least three spots, favouring open space and long branches
+  grow(b, others, prefix) {
+    const R = this.R, N = Math.round(lenS(TUNE.spots) / STEPL) + 1; let best = null;
+    for (let t = 0; t < 110; t++) {
+      let pts, side, lim;
+      if (prefix) { pts = b.pts.slice(0, prefix).map(p => [...p]); side = b.side; }
+      else { lim = this.limbs[Math.floor(R() * this.limbs.length)]; const o = lim[Math.floor(lim.length * (.12 + R() * .84))]; if (o[1] < 1.35 || o[1] > 5.5) continue; side = R() < .5 ? -1 : 1; pts = [[...o]]; }
+      const start = pts.length, e0 = .1 + R() * .8, e1 = -.02 + R() * .75, e2 = .15 + R() * .75, w = (R() - .5) * .5, ph = R() * 6;
+      const p0 = pts[pts.length - 1], q0 = pts[pts.length - 2], was = q0 ? Math.atan2(p0[1] - q0[1], Math.abs(p0[0] - q0[0])) : e0;
+      while (pts.length < N) { const s = pts.length / N, k = s < .5 ? e0 + (e1 - e0) * s * 2 : e1 + (e2 - e1) * (s * 2 - 1), f = Math.min(1, (pts.length - start) / 8), e = Math.max(.02, Math.min(.88, was + (k + w * Math.sin(s * 5 + ph) * s - was) * f)), p = pts[pts.length - 1]; pts.push([p[0] + side * Math.cos(e) * STEPL, p[1] + Math.sin(e) * STEPL]); }
+      // how far it can run before it leaves the frame or crowds its neighbours
+      let room = 1.4, stop = N;
+      for (let i = 9; i < N && stop === N; i += 2) {
+        const [x, y] = pts[i]; if (Math.abs(x) > FRAME.x || y > FRAME.top || y < FRAME.low) { stop = i; break; }
+        for (const l of this.limbs) for (const q of l) if (Math.hypot(q[0] - x, q[1] - y) < .27) { stop = i; break; }
+        for (const o of others) for (let j = 8; j < o.pts.length && j * STEPL < lenS(o.max); j += 2) { const dx = Math.abs(o.pts[j][0] - x); if (dx < .3) { const dy = Math.abs(o.pts[j][1] - y); if (dy < .8) { stop = i; break; } room = Math.min(room, dy); } }
+      }
+      const max = Math.min(TUNE.spots, Math.floor((stop * STEPL - .1 - FIRST) / SPOT) + 1), score = Math.min(max, 5) * .5 + room * .5 + R() * 1.6 - (max < 3 ? 6 : 0);
+      if (!best || score > best.score) best = { score, pts, side, max };
+    }
+    b.pts = best.pts; b.side = best.side; b.max = Math.max(prefix ? 1 : 2, best.max);
+  }
+}
+const pointOn = (b, s) => { const f = Math.max(0, Math.min(b.pts.length - 1.001, s / STEPL)), i = Math.floor(f), t = f - i, p = b.pts[i], q = b.pts[i + 1]; return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; };
+const fruitAt = (b, i, k) => { const p = pointOn(b, spotS(i)), z = SIZE[k]; return [p[0], p[1] - z.stem - z.r - .02]; };
+/* Knocks: a falling fruit drops straight down and knocks loose every ripe fruit in its way, which falls and knocks in turn.
+   Worked out once, at the cut, so the aim preview is always exactly right. */
+function knocks(drops, hanging, relics) {
+  const kin = k => relics.has('redribbon') && k === 'orange' ? 'cherry' : k, fall = [...drops], out = [];
+  for (const h of [...hanging].sort((a, b) => b.y - a.y)) {
+    const over = fall.filter(f => f.y > h.y + .05 && Math.abs(f.x - h.x) < (SIZE[f.k].w + SIZE[h.k].w) * .85); if (!over.length) continue;
+    const by = over.find(f => kin(f.k) === kin(h.k)) || over[over.length - 1]; out.push({ by, hit: h, match: kin(by.k) === kin(h.k) }); fall.push(h);
+  }
+  return out;
+}
+
 /* The board: a few branches, each with up to five spots, fed from one shuffled satchel. */
 class Board {
   constructor(seed, deck) {
-    this.R = mulberry32(seed); this.id = 0; this.branches = []; this.pile = []; this.lastSlot = -1;
+    this.R = mulberry32(seed); this.id = 0; this.branches = []; this.pile = []; this.shape = new Shape(this.R);
     this.bag = this.shuffle([...deck]);
-    while (this.branches.length < TUNE.branches) this.sprout(3 + this.int(2));
+    while (this.branches.length < TUNE.branches) this.sprout(3 + this.int(3));
     this.refill(this.branches, true);
   }
   int(n) { return Math.floor(this.R() * n); }
@@ -166,43 +218,44 @@ class Board {
   }
   draw() { if (!this.bag.length) { this.bag = this.shuffle(this.pile); this.pile = []; } return this.bag.pop(); }
   sprout(len) {
-    let free = [...Array(TUNE.slots).keys()].filter(s => !this.branches.some(b => b.slot === s));
-    const el = free.filter(s => s !== this.lastSlot); if (el.length) free = el;
-    // keep left and right balanced
-    const side = [0, 0]; this.branches.forEach(b => side[b.slot % 2]++);
-    const lean = free.filter(s => side[s % 2] <= side[1 - s % 2]); if (lean.length) free = lean;
-    const b = { id: ++this.id, slot: free[this.int(free.length)], len: len, spots: Array(TUNE.spots).fill(null) };
-    this.branches.push(b); return b;
+    const b = { id: ++this.id, len, spots: Array(TUNE.spots).fill(null), rest: Array(TUNE.spots).fill(0) };
+    this.shape.grow(b, this.branches); b.len = Math.min(len, b.max); this.branches.push(b); return b;
   }
-  gaps(b) { const g = []; for (let i = 0; i < b.len; i++) if (!b.spots[i]) g.push(i); return g; }
+  gaps(b) { const g = []; for (let i = 0; i < b.len; i++) if (!b.spots[i] && !b.rest[i]) g.push(i); return g; }
   place(k, b, ripe) { const g = this.gaps(b), i = g[this.int(g.length)], it = { id: ++this.id, k, ripe, b }; b.spots[i] = it; return it; }
   refill(first, ripe) {
     let guard = 60;
     while (this.items().length < TUNE.hold && guard--) {
       let c = first.filter(b => this.gaps(b).length); if (!c.length) c = this.branches.filter(b => this.gaps(b).length);
-      if (!c.length) { const g = this.branches.filter(b => b.len < TUNE.spots); if (!g.length) break; g[this.int(g.length)].len++; continue; }
+      if (!c.length) { const g = this.branches.filter(b => b.len < b.max); if (!g.length) break; g[this.int(g.length)].len++; continue; }
       const k = this.draw(); if (!k) break;
       this.place(k, c[this.int(c.length)], ripe);
     }
   }
+  wither(b) { const i = this.branches.indexOf(b); if (i >= 0) this.branches.splice(i, 1); b.gone = true; }
   lift(it) { const i = it.b.spots.indexOf(it); if (i >= 0) it.b.spots[i] = null; return i; }
   lose(it) { if (this.lift(it) >= 0) this.pile.push(it.k); }                       // knocked loose: back to the pile
   beyond(b, from) { return b.spots.slice(from).filter(Boolean); }
   cut(b, from) {
     const got = this.beyond(b, from); for (const it of got) this.lose(it);
     b.len = from;
-    if (!b.spots.some(Boolean)) { this.branches.splice(this.branches.indexOf(b), 1); this.lastSlot = b.slot; b.gone = true; }
+    if (!b.spots.some(Boolean)) this.wither(b);
     return got;
   }
-  // a discard draws at once, onto the same branch
-  discard(it) { const b = it.b; this.lift(it); const k = this.draw(); let n = null; if (k) n = this.place(k, b, true); this.pile.push(it.k); return n; }
+  // a discard leaves a gap, so its neighbours now sit side by side; nothing buds there until the cut after next
+  discard(it) { const b = it.b, i = this.lift(it); b.rest[i] = 1; this.pile.push(it.k); if (!b.spots.some(Boolean)) this.wither(b); }
+  hanging(skip = []) { return this.branches.flatMap(b => b.spots.map((it, i) => { if (!it || !it.ripe || !SEEDS[it.k].fruit || skip.includes(it)) return null; const [x, y] = fruitAt(b, i, it.k); return { it, k: it.k, x, y }; }).filter(Boolean)); }
+  // what would be knocked loose if these fell
+  hits(items, relics) { const all = this.hanging(), d = all.filter(h => items.includes(h.it)); return knocks(d, all.filter(h => !items.includes(h.it)), relics); }
   // after every cut: buds ripen, one or two branches flourish, and the satchel refills the tree
   breathe() {
     for (const it of this.items()) it.ripe = true;
+    for (const b of [...this.branches]) if (!b.spots.some(Boolean) && b.len < 3) this.wither(b);          // knocked bare: it withers and a new one sprouts elsewhere
     while (this.branches.length < TUNE.branches) this.sprout(2);
-    const grow = this.shuffle(this.branches.filter(b => b.len < TUNE.spots || this.gaps(b).length)).slice(0, TUNE.surge);
-    for (const b of grow) b.len = Math.min(TUNE.spots, b.len + 1 + this.int(2));
+    const grow = this.shuffle(this.branches.filter(b => b.len < b.max || this.gaps(b).length)).slice(0, TUNE.surge);
+    for (const b of grow) b.len = Math.min(b.max, b.len + 1 + this.int(2));
     this.refill(grow, false);
+    for (const b of this.branches) b.rest = b.rest.map(n => Math.max(0, n - 1));
   }
   ripenAll() { for (const it of this.items()) it.ripe = true; }
 }
@@ -234,9 +287,9 @@ scene.add(new THREE.HemisphereLight(0xfff0e0, 0x5a4a78, 0.5));
 const sun = new THREE.DirectionalLight(0xfff0d6, 0.56); sun.position.set(-4, 7, 7); scene.add(sun);
 const rim = new THREE.DirectionalLight(0xffb48a, 0.2); rim.position.set(5, 2, -4); scene.add(rim);
 
-let camTilt = 0, zoom = 1, zoomIdle = 0, camDist = 16, fitY = 3.4, turn = 0, turnVel = 0;
+let zoom = 1, zoomIdle = 0, camDist = 16, fitY = 3.4;
 const focus = new V3(0, 3.4, 0), lookAt = new V3();
-const TILT_MIN = -0.05, TILT_MAX = 0.28, BASE_EL = 0.05, ZOOM_MAX = 2.2, TURN_MAX = Math.PI / 3;
+const BASE_EL = 0.05, ZOOM_MAX = 2.2;
 const REACH = 1.92, TOP = 6.95, BOTTOM = -0.55;      // the crown is built to fill exactly this frame
 function resize() {
   const w = W(), h = H(), dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -248,10 +301,10 @@ function resize() {
   camDist = Math.max(span / 2 / t, REACH / (t * camera.aspect));
   const half = camDist * t; fitY = Math.max(BOTTOM + half, TOP + 2 * half * hud - half);
   fitY = lerp(BOTTOM + half, fitY, 0.6);
-  placeCamera();
+  placeCamera(); paintScene();
 }
 function placeCamera() {
-  const el = BASE_EL + camTilt, d = camDist / zoom;
+  const el = BASE_EL, d = camDist / zoom;
   lookAt.set(0, fitY, 0).lerp(focus, 1 - 1 / zoom);
   camera.position.set(lookAt.x, lookAt.y + Math.sin(el) * d, lookAt.z + Math.cos(el) * d);
   camera.lookAt(lookAt); camera.updateMatrixWorld();
@@ -293,20 +346,40 @@ const withOutline = (m, mat = OUT_SOFT) => { const o = new THREE.Mesh(m.geometry
 
 /* ---------- seasons: each has its own light, leaf and grass ---------- */
 const PALETTES = [
-  { name: 'Spring', sky: ['#39508a', '#a78fbd', '#f3bfb4', '#ffe3bd'], leaf: ['#a9d98a', '#8cc97c', '#c6e39a'], back: ['#5f9a72', '#4f8a6c', '#74ab7a'], grass: '#8fbf77', fog: 0xa996bf },
-  { name: 'Summer', sky: ['#1f4a78', '#4f91a6', '#f0c98f', '#ffe9b0'], leaf: ['#7fc262', '#66ad5c', '#a5d36c'], back: ['#3f7f5c', '#356f58', '#52905f'], grass: '#74aa58', fog: 0x7fa9a8 },
-  { name: 'Autumn', sky: ['#3a2f5c', '#8a5a7c', '#e39a70', '#ffd39a'], leaf: ['#d9a45a', '#c98850', '#e3bd70'], back: ['#7d5560', '#6c4a5e', '#8e6460'], grass: '#b29a5e', fog: 0x9a7484 },
-  { name: 'Winter', sky: ['#1f2f55', '#5f78a8', '#b9c4dc', '#e9e6ee'], leaf: ['#c4dcd6', '#a9c9cb', '#dde9e4'], back: ['#6b8a9c', '#5c7a90', '#7d9aa6'], grass: '#cdd9dc', fog: 0x90a3c0 },
+  { name: 'Spring', sky: ['#4a69a8', '#a59ccb', '#f6c8c4', '#ffe9cf'], sun: [.8, .2, '#fff3d8'], hills: ['#a7a5cf', '#93b3b4', '#8bbf92', '#7fb56f'], trees: ['#f0b9cc', '#e59fbb', '#9ccb94'], cloud: '#fff1ee', leaf: ['#a9d98a', '#8cc97c', '#c6e39a'], back: ['#5f9a72', '#4f8a6c', '#74ab7a'], grass: '#8fbf77', drift: [0xffd3e2, 0xffffff], every: 1.1 },
+  { name: 'Summer', sky: ['#1f5f96', '#5da9bd', '#f2dba0', '#fff0be'], sun: [.2, .19, '#fffbe0'], hills: ['#7fb3bd', '#6faa98', '#69a873', '#5f9d52'], trees: ['#4f9a68', '#3f8a5e', '#7db866'], cloud: '#ffffff', leaf: ['#7fc262', '#66ad5c', '#a5d36c'], back: ['#3f7f5c', '#356f58', '#52905f'], grass: '#74aa58', drift: [0xfff3a8], every: 1.6 },
+  { name: 'Autumn', sky: ['#40376b', '#9a6586', '#eda574', '#ffdca4'], sun: [.78, .3, '#ffe2ae'], hills: ['#a57d98', '#a87f78', '#b88f60', '#a98a4c'], trees: ['#d98a4a', '#c76a48', '#e2ae5a'], cloud: '#ffd7bd', leaf: ['#d9a45a', '#c98850', '#e3bd70'], back: ['#7d5560', '#6c4a5e', '#8e6460'], grass: '#b29a5e', drift: [0xe39a4a, 0xd06f45, 0xe9c06a], every: .8 },
+  { name: 'Winter', sky: ['#263a68', '#6d86b4', '#c3cee2', '#f0ecf2'], sun: [.22, .17, '#ffffff'], hills: ['#97a9cb', '#aebcd4', '#c6d2e0', '#d5dee4'], trees: ['#7f9bab', '#6c899c', '#e4ecf0'], cloud: '#e6ebf6', leaf: ['#c4dcd6', '#a9c9cb', '#dde9e4'], back: ['#6b8a9c', '#5c7a90', '#7d9aa6'], grass: '#cdd9dc', drift: [0xffffff], every: .28 },
 ];
+let palette = PALETTES[0];
 const leafMat = () => toon({ color: 0xffffff, map: leafTex, alphaTest: 0.5, side: THREE.DoubleSide });
 const LEAF = [0, 1, 2].map(leafMat), BACK = [0, 1, 2].map(leafMat);
 const grassMat = toon({ color: 0xffffff, map: grassTex }), tuftMats = [0, 1, 2].map(() => toon({ color: 0xffffff }));
 function applyPalette(season) {
-  const p = PALETTES[(season - 1) % 4], st = document.documentElement.style;
-  p.sky.forEach((c, i) => st.setProperty('--sky' + i, c));
+  const p = palette = PALETTES[(season - 1) % 4];
   LEAF.forEach((m, i) => m.color.set(p.leaf[i])); BACK.forEach((m, i) => m.color.set(p.back[i]));
   grassMat.color.set(p.grass); tuftMats.forEach((m, i) => m.color.set(p.grass).offsetHSL(0, 0, (i - 1) * 0.07));
-  scene.fog.color.set(p.fog);
+  scene.fog.color.set(p.hills[2]); paintScene();
+}
+/* a painted backdrop: sky, sun or moon, ranges of hills with small orchards, and clouds that drift on their own layer */
+const mix = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
+function paintScene() {
+  const w = W(), h = H(), d = Math.min(window.devicePixelRatio || 1, 2), p = palette, R = mulberry32(p.name.length * 77 + 3), c = $('back'), g = c.getContext('2d');
+  c.width = w * d; c.height = h * d; g.setTransform(d, 0, 0, d, 0, 0);
+  const sky = g.createLinearGradient(0, 0, 0, h * .86); [0, .4, .74, 1].forEach((s, i) => sky.addColorStop(s, p.sky[i])); g.fillStyle = sky; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 70; i++) { const y = R() * h * .8; g.globalAlpha = .05; g.fillStyle = R() < .5 ? '#ffffff' : p.sky[1]; g.beginPath(); g.ellipse(R() * w, y, 60 + R() * 150, 3 + R() * 9, -.06, 0, 6.29); g.fill(); }     // brush strokes
+  const [sx, sy, sc] = p.sun, X = sx * w, Y = sy * h, halo = g.createRadialGradient(X, Y, 0, X, Y, w * .62); g.globalAlpha = 1; halo.addColorStop(0, sc); halo.addColorStop(.1, sc + 'aa'); halo.addColorStop(.4, sc + '33'); halo.addColorStop(1, sc + '00'); g.fillStyle = halo; g.fillRect(0, 0, w, h); g.fillStyle = sc; g.beginPath(); g.arc(X, Y, w * .062, 0, 6.29); g.fill();
+  if (p.name === 'Winter' || p.name === 'Autumn') for (let i = 0; i < 40; i++) { g.globalAlpha = .25 + R() * .5; g.fillStyle = '#fff'; g.beginPath(); g.arc(R() * w, R() * h * .3, .5 + R() * .9, 0, 6.29); g.fill(); }
+  p.hills.forEach((col, k) => {
+    const base = h * [.63, .705, .765, .83][k], amp = h * [.045, .035, .026, .014][k], a = R() * 6, f = [1.5, 1.2, 1.7, 1.1][k], top = x => base - amp * (Math.sin(x / w * 6.28 * f / 1.6 + a) + .45 * Math.sin(x / w * 6.28 * f * 1.9 + a * 2));
+    g.globalAlpha = 1; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 4) g.lineTo(x, top(x)); g.lineTo(w, h); g.closePath(); const f2 = g.createLinearGradient(0, base - amp * 1.5, 0, base + h * .12); f2.addColorStop(0, mix(col, '#ffffff', .16)); f2.addColorStop(1, mix(col, p.sky[3], .28)); g.fillStyle = f2; g.fill();
+    g.save(); g.clip(); for (let i = 0; i < 46; i++) { const x = R() * w; g.globalAlpha = .1 + R() * .1; g.fillStyle = R() < .5 ? '#ffffff' : mix(col, '#3a3560', .35); g.beginPath(); g.ellipse(x, top(x) + 5 + R() * h * .1, 14 + R() * 34, 1.5 + R() * 3.5, .05 - R() * .1, 0, 6.29); g.fill(); } g.restore();
+    if (k < 1) return; const n = [0, 9, 8, 5][k], S = [0, 5, 9, 15][k];                                             // small orchards, larger as they come nearer
+    for (let i = 0; i < n; i++) { const x = (i + .15 + R() * .7) / n * w, y = top(x) + 2 + R() * 6, s = S * (.75 + R() * .6), t = mix(p.trees[Math.floor(R() * 3)], col, [0, .5, .3, .12][k]); g.globalAlpha = 1; g.fillStyle = mix('#5a4050', col, .3); g.fillRect(x - s * .08, y - s * .7, s * .16, s * .8); for (const [ox, oy, q, l] of [[0, -1.3, .8, 0], [-.45, -1, .55, -.1], [.45, -1.02, .55, -.06], [-.15, -1.55, .45, .2]]) { g.fillStyle = l > 0 ? mix(t, '#ffffff', l) : mix(t, '#30304a', -l * 1.6); g.beginPath(); g.arc(x + ox * s, y + oy * s, q * s, 0, 6.29); g.fill(); } }
+  });
+  const cl = $('clouds'), cg = cl.getContext('2d'); cl.width = w * 2 * d; cl.height = h * .5 * d; cg.setTransform(d, 0, 0, d, 0, 0);                       // drawn twice side by side, so the loop has no seam
+  for (let i = 0; i < 6; i++) { const x = R() * w, y = h * (.07 + R() * .36), s = 13 + R() * 17, puffs = Array.from({ length: 7 }, (_, j) => [(j - 3) * s * .72, -Math.sin((j + .6) / 7.2 * 3.14) * s * (.5 + R() * .5), s * (.42 + R() * .34)]);
+    for (const ox of [-w, 0, w, 2 * w]) for (const [al, dy, cc] of [[.3, 3, p.sky[1]], [.5, 0, p.cloud]]) { cg.globalAlpha = al * .8; cg.fillStyle = cc; cg.beginPath(); for (const [a, b, r] of puffs) { cg.moveTo(x + ox + a + r, y + b + dy); cg.arc(x + ox + a, y + b + dy, r, 0, 6.29); } cg.rect(x + ox - s * 2.1, y + dy - s * .45, s * 4.2, s * .7); cg.moveTo(x + ox + s * 3, y + dy + s * .1); cg.ellipse(x + ox, y + dy + s * .1, s * 3, s * .32, 0, 0, 6.29); cg.fill(); } }
 }
 
 /* ---------- geometry helpers ---------- */
@@ -350,22 +423,22 @@ function puffGeo(r, n, size, R, squash = 0.7) {
 
 /* ---------- what each seed looks like: fruit hang below the branch, flowers stand on top ---------- */
 const LOOK = {
-  bellberry: { color: 0xff86be, glow: 0x7a2450, r: 0.115, mass: .4, stem: .09, voice: 'celesta' },
-  cherry:    { color: 0xe0203c, glow: 0x5c0614, r: 0.135, mass: .6, stem: .13, voice: 'kalimba' },
-  apple:     { color: 0xff9630, glow: 0x5a2500, r: 0.16, mass: 1.2, stem: .06, voice: 'piano' },
-  pear:      { color: 0x55a8ff, glow: 0x0d3270, r: 0.185, mass: 2.2, stem: .05, voice: 'bell' },
+  bellberry: { color: 0xff86be, glow: 0x7a2450, mass: .4, ...SIZE.bellberry, voice: 'celesta' },
+  cherry:    { color: 0xe0203c, glow: 0x5c0614, mass: .6, ...SIZE.cherry, voice: 'kalimba' },
+  orange:     { color: 0xff9630, glow: 0x5a2500, mass: 1.2, ...SIZE.orange, voice: 'piano' },
+  pear:      { color: 0x55a8ff, glow: 0x0d3270, mass: 2.2, ...SIZE.pear, voice: 'bell' },
   mistletoe: { color: 0xd8f0b0, glow: 0x46582a, r: 0.13, petal: 0xf6fbe6 },
   honey:     { color: 0xffd23c, glow: 0x6e4a00, r: 0.15, petal: 0xffd94a },
-  lantern:   { color: 0xff6f2c, glow: 0xa83600, r: 0.13, petal: 0xffa050 },
+  lantern:   { color: 0xff5a30, glow: 0xb03018, r: 0.13, petal: 0xffa050 },
   orchid:    { color: 0xe8ecff, glow: 0x6468a0, r: 0.15, petal: 0xeef0ff },
 };
 for (const k in LOOK) { const L = LOOK[k]; L.mat = toon({ color: L.color, emissive: L.glow, emissiveIntensity: .75, side: SEEDS[k].fruit ? THREE.FrontSide : THREE.DoubleSide }); L.hi = toon({ color: L.color, emissive: L.color, emissiveIntensity: .42, side: L.mat.side }); L.bud = toon({ color: L.color, emissive: L.color, emissiveIntensity: .15 }); }
-const LEAFLET = toon({ color: 0x7dbb62, emissive: 0x1c3a12, side: THREE.DoubleSide }), STEM = toon({ color: 0x6f8a4a }), CREAM = toon({ color: 0xfffdf0, emissive: 0x88886a }), BROWN = toon({ color: 0x8a4b22, emissive: 0x2a1204 }), GOLD = toon({ color: 0xffd86a, emissive: 0x6a4500 }), VIOLET = toon({ color: 0xb48cf0, emissive: 0x3c2468, side: THREE.DoubleSide });
+const PORE = toon({ color: 0xd96a14 }), LEAFLET = toon({ color: 0x7dbb62, emissive: 0x1c3a12, side: THREE.DoubleSide }), STEM = toon({ color: 0x6f8a4a }), CREAM = toon({ color: 0xfffdf0, emissive: 0x88886a }), BROWN = toon({ color: 0x8a4b22, emissive: 0x2a1204 }), GOLD = toon({ color: 0xffd86a, emissive: 0x6a4500 }), VIOLET = toon({ color: 0xb48cf0, emissive: 0x3c2468, side: THREE.DoubleSide });
 const petalGeoOf = (w, h, cup = 0) => { const s = new THREE.Shape(); s.moveTo(0, 0); s.bezierCurveTo(w, h * .25, w * .9, h, 0, h); s.bezierCurveTo(-w * .9, h, -w, h * .25, 0, 0); const g = new THREE.ShapeGeometry(s, 5), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, cup * Math.pow(p.getY(i) / h, 2)); g.computeVertexNormals(); return g; };
 const GEO = {
   berry: (() => { const g = new THREE.IcosahedronGeometry(1, 2), p = g.attributes.position, v = new V3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); const b = .92 + .16 * Math.abs(Math.sin(v.x * 7) * Math.sin(v.y * 7 + 1) * Math.sin(v.z * 7 + 2)); p.setXYZ(i, v.x * b, v.y * b * 1.1, v.z * b); } g.computeVertexNormals(); return g; })(),
   ball: new THREE.SphereGeometry(1, 20, 14), small: new THREE.SphereGeometry(1, 10, 8),
-  apple: lathe([[0, -.8], [.35, -.95], [.8, -.8], [1.02, -.3], [1.02, .15], [.86, .65], [.5, .88], [.2, .8], [0, .62]], 1, 24),
+  orange: (() => { const g = new THREE.SphereGeometry(1, 28, 20), p = g.attributes.position, v = new V3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const d = v.y > .93 ? 1 - (v.y - .93) * 1.3 : 1; p.setXYZ(i, v.x * 1.02, v.y * .96 * d, v.z * 1.02); } g.computeVertexNormals(); return g; })(),
   pear: lathe([[0, -1], [.5, -.98], [.88, -.76], [1, -.4], [.9, -.02], [.62, .34], [.47, .68], [.36, .98], [.2, 1.12], [0, 1.15]], 1, 24),
   lantern: (() => { const g = lathe([[0, -1], [.45, -.88], [.86, -.45], [.95, -.05], [.75, .45], [.38, .85], [.1, 1.2], [0, 1.3]], 1, 30), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 - .16 * Math.pow(Math.abs(Math.sin(a * 2.5)), .5); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } g.computeVertexNormals(); return g; })(),
   stem: (() => { const g = new THREE.CylinderGeometry(.011, .014, 1, 5); g.translate(0, .5, 0); return g; })(),
@@ -385,7 +458,7 @@ function makeBody(k) {
     for (const x of [-.085, .085]) { const s = stemMesh(.2); s.position.set(x, .06, 0); s.rotation.z = x * 5; g.add(s); }
     const l = new THREE.Mesh(GEO.leaflet, LEAFLET); l.position.y = .22; l.rotation.z = -1.1; g.add(l);
   }
-  else if (k === 'apple') { skin(ball(r, L.mat, 0, 0, 0, GEO.apple)); const l = new THREE.Mesh(GEO.leaflet, LEAFLET); l.position.y = r * .8; l.rotation.z = -.9; g.add(l); }
+  else if (k === 'orange') { skin(ball(r, L.mat, 0, 0, 0, GEO.orange)); for (const a of [-1.15, .95]) { const l = new THREE.Mesh(GEO.leaflet, LEAFLET); l.position.set(0, r * .86, .03); l.rotation.z = a; g.add(l); } for (const [x, y] of [[-.4, .2], [.15, -.35], [.45, .15], [-.2, -.1], [.1, .4], [-.35, -.45]]) g.add(ball(.009, PORE, x * r, y * r, r * Math.sqrt(1 - x * x - y * y) * .99, GEO.small, false)); }
   else if (k === 'pear') { skin(ball(r * .92, L.mat, 0, -.01, 0, GEO.pear)); const l = new THREE.Mesh(GEO.leaflet, LEAFLET); l.position.y = r; l.rotation.z = 1; g.add(l); }
   else if (k === 'mistletoe') {
     for (const [a, s] of [[-1.15, 1], [1.15, 1], [-.5, 1.12], [.5, 1.12]]) { const l = new THREE.Mesh(GEO.sprig, L.mat); l.position.y = -.08; l.rotation.z = a; l.scale.setScalar(s * 1.3); g.userData.skin.push(l); g.add(l); }
@@ -418,53 +491,37 @@ shade.rotation.x = -Math.PI / 2; shade.scale.set(1.9, 1.3, 1); shade.position.y 
   for (let i = 0; i < 6; i++) { const a = R() * 6.283, d = 1.7 + R() * 3; const m = mesh(st, sm, Math.cos(a) * d, Math.sqrt(256 - d * d) - 15.98, Math.sin(a) * d); m.scale.set(1 + R(), .55, 1); world.add(m); } }
 
 /* ---------- the tree: one trunk, a soft crown behind, a few long branches ---------- */
-let trunkPts = [], crown = null, trunkMesh = null, treeR = mulberry32(1);
-const trunkAt = y => { for (let i = 1; i < trunkPts.length; i++) if (trunkPts[i].y >= y) { const a = trunkPts[i - 1], b = trunkPts[i]; return a.clone().lerp(b, (y - a.y) / (b.y - a.y)); } return trunkPts[trunkPts.length - 1].clone(); };
-const trunkR = y => lerp(.27, .03, Math.pow(clamp(y / 6, 0, 1), .95));
-function buildTrunk(seed) {
-  treeG.clear(); treeR = mulberry32(seed * 13 + 5); const R = treeR, s = R() < .5 ? -1 : 1;
-  const c = new THREE.CatmullRomCurve3([[0, -.15], [.05 * s, .7], [.16 * s, 1.6], [-.1 * s, 2.7], [.12 * s, 3.8], [-.05 * s, 4.9], [.1 * s, 6.0]].map(([x, y]) => new V3(x + (R() - .5) * .08, y, (R() - .5) * .12)));
-  trunkPts = c.getPoints(46); const ph = R() * 6.28;
-  const g = tubeGeo(trunkPts, trunkPts.map(p => trunkR(p.y)), 18, (i, a) => { const y = trunkPts[i].y, k = Math.max(0, 1 - (y + .15) / .85); return 1 + k * k * (1.05 + .55 * Math.cos(a * 5 + ph)) + .05 * Math.sin(a * 3 + y * 1.6 + ph); });
-  trunkMesh = withOutline(new THREE.Mesh(g, BARK), OUT_WOOD); treeG.add(trunkMesh);
+let crown = null, trunkMesh = null, treeR = mulberry32(1);
+function limbMesh(pts2, r0, r1, z, flare) {
+  const n = pts2.length, pts = pts2.map(([x, y], i) => new V3(x, y, z * Math.min(1, i / 6))), rad = pts.map((p, i) => lerp(r0, r1, Math.pow(i / (n - 1), .85)) * (flare ? 1 : 1 + .5 * Math.max(0, 1 - i / 5))), ph = treeR() * 6.28;
+  return withOutline(new THREE.Mesh(tubeGeo(pts, rad, flare ? 18 : 12, flare ? (i, a) => { const y = pts[i].y, k = Math.max(0, 1 - (y + .15) / .85); return 1 + k * k * (1.05 + .55 * Math.cos(a * 5 + ph)) + .05 * Math.sin(a * 3 + y * 1.6 + ph); } : null), BARK), OUT_WOOD);
+}
+function buildTree(seed) {
+  treeG.clear(); treeR = mulberry32(seed * 13 + 5); const R = treeR, limbs = board.shape.limbs, tips = limbs.map(l => l[l.length - 1]);
+  limbs.forEach((l, i) => { const m = i ? limbMesh(l, .125, .03, -.03, false) : limbMesh(l, .27, .03, 0, true); if (!i) trunkMesh = m; treeG.add(m); });
   if (crown) world.remove(crown); crown = new THREE.Group(); world.add(crown);
-  // the crown sits behind every branch, in a quieter tone, so branches and fruit read against it
-  const rows = [[-.95, 2.75, .7], [.95, 2.9, .72], [-1.15, 3.9, .8], [1.15, 4.0, .8], [0, 3.5, .85], [-.95, 5.0, .85], [.95, 5.1, .85], [0, 4.7, .95], [0, 6.1, .85], [-.6, 5.95, .7], [.65, 6.0, .7]];
-  rows.forEach(([x, y, r], i) => { const m = new THREE.Mesh(puffGeo(r * (.95 + R() * .15), 95, .4, R), BACK[i % 3]); m.position.set(x + (R() - .5) * .2, y + (R() - .5) * .2, -1.15 - R() * .5); m.userData.ph = R() * 6.28; crown.add(m); });
-  for (const x of [-.34, 0, .36]) { const m = new THREE.Mesh(puffGeo(.4, 46, .27, R), LEAF[x ? 1 : 0]); m.position.set(trunkPts[46].x + x, x ? 5.95 : 6.05, x ? -.2 : .12); treeG.add(m); }
+  // the crown follows the limbs, behind every branch and in a quieter tone
+  const spots = []; for (const l of limbs) for (let i = Math.floor(l.length * .5); i < l.length; i += 7) for (const s of [-1, 1]) spots.push([l[i][0] + s * (.5 + R() * .35), l[i][1] + .1 + R() * .4, .62 + R() * .2]);
+  for (const [x, y] of tips) spots.push([x, y + .15, .78], [x - .55, y - .1, .62], [x + .55, y - .1, .62]);
+  spots.forEach(([x, y, r], i) => { const m = new THREE.Mesh(puffGeo(r, 85, .38, R), BACK[i % 3]); m.position.set(clamp(x, -1.45, 1.45), Math.min(6.2, y), -1 - R() * .6); m.userData.ph = R() * 6.28; crown.add(m); });
+  for (const [x, y] of tips) for (const [dx, dy, z, r] of [[-.3, .02, -.2, .36], [0, .1, -.12, .38], [.32, 0, -.2, .36]]) { const m = new THREE.Mesh(puffGeo(r, 42, .26, R), LEAF[dx ? 1 : 0]); m.position.set(x + dx, y + dy, z); treeG.add(m); }
 }
 
-const SPOT = .35, FIRST = .50, STEPL = .05;                  // arc length between spots, to the first spot, per curve point
-const SLOT_Y = i => 1.7 + (i >> 1) * 1.06 + (i % 2 ? .5 : 0) - (i === 7 ? .12 : 0);
-const spotS = i => FIRST + i * SPOT, lenS = n => n ? spotS(n - 1) + .2 : .16;
 const branchViews = new Map(), itemViews = new Map();
 let falling = [], ghosts = [];
 class BranchView {
   constructor(b) {
-    this.b = b; this.side = b.slot % 2 ? 1 : -1; this.g = new THREE.Group(); treeG.add(this.g);
-    this.shape(null); this.grown = 0; this.mesh = withOutline(new THREE.Mesh(new THREE.BufferGeometry(), BARK), OUT_WOOD); this.g.add(this.mesh);
+    this.b = b; this.side = b.side; this.g = new THREE.Group(); treeG.add(this.g);
+    this.reshape(); this.grown = 0; this.mesh = withOutline(new THREE.Mesh(new THREE.BufferGeometry(), BARK), OUT_WOOD); this.g.add(this.mesh);
     this.pads = []; this.makePads(0); this.rebuild();
   }
-  // choose the clearest of several natural curves; keeps the part already grown when `keep` is given
-  shape(keep) {
-    let best = null;
-    for (let t = 0; t < 30; t++) {
-      const R = treeR, y0 = SLOT_Y(this.b.slot) + (R() - .5) * .1, e0 = .62 + R() * .3, e1 = .12 + R() * .3, e2 = .35 + R() * .5, w = (R() - .5) * .7, wob = (R() - .5) * .3, ph = R() * 6;
-      const pts = keep ? this.pts.slice(0, keep).map(p => p.clone()) : [trunkAt(y0)]; const n = Math.ceil(lenS(TUNE.spots) / STEPL) + 1;
-      while (pts.length < n) { const s = pts.length / n, el = (s < .5 ? lerp(e0, e1, smooth(s * 2)) : lerp(e1, e2, smooth(s * 2 - 1))) + wob * Math.sin(s * 6 + ph) * s, az = w * smooth(s); const p = pts[pts.length - 1]; pts.push(new V3(p.x + this.side * Math.cos(el) * Math.cos(az) * STEPL, p.y + Math.sin(el) * STEPL, p.z + (.12 + Math.sin(az)) * Math.cos(el) * STEPL)); }
-      let room = 9; for (const o of branchViews.values()) if (o !== this && o.side === this.side && !o.b.gone) for (let i = 8; i < n; i += 4) for (let j = 8; j < n; j += 4) { const dx = Math.abs(pts[i].x - o.pts[j].x); if (dx < .2) room = Math.min(room, Math.abs(pts[i].y - o.pts[j].y)); }
-      const reach = Math.max(...pts.map(p => Math.abs(p.x))), sc = Math.min(room, .9) - Math.max(0, reach - 1.72) * 4;
-      if (!best || sc > best.sc) best = { sc, pts };
-      if (room >= .86 && reach <= 1.72) break;
-    }
-    this.pts = best.pts;
-  }
+  reshape() { this.pts = this.b.pts.map(([x, y], i) => new V3(x, y, -.07 + .13 * Math.min(1, i / 6))); }
   at(s, out = new V3()) { const f = clamp(s / STEPL, 0, this.pts.length - 1.001), i = f | 0; return out.copy(this.pts[i]).lerp(this.pts[i + 1], f - i); }
   makePads(fromS) {
     const R = treeR;
     for (const s of [.62, 1.12, 1.62, 1.98]) if (s >= fromS) { const m = new THREE.Mesh(puffGeo(.2 + R() * .06, 20, .2, R, .75), LEAF[Math.floor(R() * 3)]); m.userData = { s, k: 0, ph: R() * 6.28 }; m.position.copy(this.at(s)).add(new V3(0, .12, -.2)); m.scale.setScalar(.001); this.g.add(m); this.pads.push(m); }
   }
-  radii(n, s0 = 0) { const tot = Math.max(this.grown, .3); return Array.from({ length: n }, (_, i) => { const s = s0 + i * STEPL; return lerp(.085, .02, Math.pow(clamp(s / (tot + .15), 0, 1), .75)) * (1 + .6 * Math.max(0, 1 - s / .28)); }); }
+  radii(n, s0 = 0) { const tot = Math.max(this.grown, .3); return Array.from({ length: n }, (_, i) => { const s = s0 + i * STEPL; return lerp(.072, .02, Math.pow(clamp(s / (tot + .15), 0, 1), .75)) * (1 + .22 * Math.max(0, 1 - s / .3)) * (s < .04 ? .55 : 1); }); }
   slice(a, b) { const out = [this.at(a)]; for (let i = Math.floor(a / STEPL) + 1; i * STEPL < b - .01 && i < this.pts.length; i++) out.push(this.pts[i].clone()); out.push(this.at(b)); return out; }
   rebuild() { const p = this.slice(0, Math.max(.1, this.grown)), g = tubeGeo(p, this.radii(p.length), 8), old = this.mesh.geometry; this.mesh.geometry = this.mesh.children[0].geometry = g; old.dispose(); }
   update(dt, time) {
@@ -485,7 +542,7 @@ class ItemView {
     this.budM = ball(.052, this.L.bud, 0, 0, 0, GEO.bud); if (this.fruit) this.budM.rotation.z = Math.PI; this.group.add(this.budM);
     this.ph = fxRand() * 6.28; treeG.add(this.group); this.place(); if (quick) { this.pop = 1; this.ripe = it.ripe ? 1 : 0; } this.dress(0);
   }
-  place() { const p = this.bv.at(this.s); this.anchor = p; this.group.position.copy(p); const off = this.fruit ? -(this.L.stem + this.r + .02) : this.r + (this.k === 'lantern' ? .075 : .06); this.off = off; this.body.position.set(0, off, this.fruit ? .03 : .07); if (this.stem) this.stem.position.y = off; this.budM.position.set(0, this.fruit ? -.1 : .1, .04); this.pos.copy(p); this.pos.y += off; this.pos.z += .03; }
+  place() { const p = this.bv.at(this.s); p.z += .05; this.anchor = p; this.group.position.copy(p); const off = this.fruit ? -(this.L.stem + this.r + .02) : (this.r || .14) + (this.k === 'lantern' ? .075 : .06); this.off = off; this.body.position.set(0, off, this.fruit ? .03 : .07); if (this.stem) this.stem.position.y = off; this.budM.position.set(0, this.fruit ? -.1 : .1, .04); this.pos.copy(p); this.pos.y += off; this.pos.z += .03; }
   dress() { const b = this.pop <= 0 ? .001 : clamp(backOut(this.pop), .001, 1.2), r = this.ripe; this.budM.scale.setScalar(Math.max(.001, .052 * b * (1 - clamp(r * 1.6, 0, 1)))); this.budM.visible = r < .7; this.body.visible = r > 0; this.body.scale.setScalar(Math.max(.001, r >= 1 ? 1 : backOut(r))); if (this.stem) this.stem.visible = r > .15; }
   update(dt, time) {
     if (this.bv.grown > this.s - .05 && (this.wait -= dt) <= 0 && this.pop < 1) this.pop = Math.min(1, this.pop + dt * 2.2);
@@ -532,7 +589,7 @@ function emitBits(p, n, mat, spread = .5, up = 0) {
 function updateFx(dt, time) {
   for (const L of [...bits]) {
     L.t += dt;
-    if (!L.down) { L.vy = Math.max(-.55, L.vy - dt * 3); L.vx *= 1 - 1.5 * dt; L.m.position.x += (L.vx + Math.sin(time * L.fq + L.ph) * .5) * dt; L.m.position.y += L.vy * dt; L.m.rotation.x += dt * L.spin; L.m.rotation.y += dt * 1.3; if (L.m.position.y < .03) { L.down = true; L.t = 0; L.m.rotation.set(-1.57, 0, L.ph); leafChime(); } }
+    if (!L.down) { L.vy = Math.max(-.55, L.vy - dt * 3); L.vx *= 1 - 1.5 * dt; L.m.position.x += (L.vx + Math.sin(time * L.fq + L.ph) * .5) * dt; L.m.position.y += L.vy * dt; L.m.rotation.x += dt * L.spin; L.m.rotation.y += dt * 1.3; if (L.m.position.y < .03) { L.down = true; L.t = 0; L.m.rotation.set(-1.57, 0, L.ph); if (!L.quiet) leafChime(); } }
     else if (L.t > 2.5) { L.m.position.y -= dt * .06; if (L.t > 3.2) { world.remove(L.m); bits.splice(bits.indexOf(L), 1); } }
   }
   for (let i = 0; i < MOTES; i++) { const m = motes[i]; if (m.life > 0) { m.life -= dt; m.v.multiplyScalar(1 - 1.2 * dt); m.v.y += dt * .5; m.p.addScaledVector(m.v, dt); } const a = clamp(m.life, 0, 1); mPos[i * 3] = m.p.x; mPos[i * 3 + 1] = m.life > 0 ? m.p.y : -99; mPos[i * 3 + 2] = m.p.z; mCol[i * 3] = m.c.r * a; mCol[i * 3 + 1] = m.c.g * a; mCol[i * 3 + 2] = m.c.b * a; }
@@ -638,31 +695,33 @@ const ripeBeyond = (b, from) => b.spots.slice(from).filter(i => i && i.ripe);
 function performCut(aim) {
   if (!aim || phase !== 'play' || prunesLeft <= 0 || cutting()) return false;
   const { bv, s, from } = aim, b = bv.b;
-  const all = b.spots.slice(from).filter(Boolean).map(i => itemViews.get(i.id)), views = ripeBeyond(b, from).map(i => itemViews.get(i.id)), res = scoreCut(views.map(v => v.k), relicSet());
+  const hits = board.hits(ripeBeyond(b, from), relicSet()), all = b.spots.slice(from).filter(Boolean).map(i => itemViews.get(i.id)), views = ripeBeyond(b, from).map(i => itemViews.get(i.id)), res = scoreCut(views.map(v => v.k), relicSet());
   prunesLeft--; board.cut(b, from);
   const c = bv.at(s), g = new THREE.Group(); g.position.copy(c); world.add(g);
   const pts = bv.slice(s, Math.max(s + .08, bv.grown)).map(p => p.sub(c)), geo = tubeGeo(pts, bv.radii(pts.length, s), 8);
   g.add(withOutline(new THREE.Mesh(geo, BARK), OUT_WOOD));
   for (const p of [...bv.pads]) if (p.userData.s > s) { bv.pads.splice(bv.pads.indexOf(p), 1); bv.g.remove(p); if (p.userData.k > .1) { p.position.sub(c); g.add(p); } }
-  const ghost = { group: g, vel: new V3(bv.side * .05, .12, .1), ang: -bv.side * .05, ride: true, t: 0, tip: pts[pts.length - 1].clone() }; ghosts.push(ghost);
+  const ghost = { group: g, vel: new V3(0, .1, 0), ang: -bv.side * .03, ride: true, t: 0, tip: pts[pts.length - 1].clone() }; ghosts.push(ghost);
   const play = { cut: true, views, res, value: 0, mult: views.length ? res.mult && res.on.size : 0, knocks: 0, i: 0, wait: .3, ghost, members: new Set(), done: false, end: {}, name: res.name };
-  res.steps.forEach((st, n) => play.end[st.i] = n);
+  res.steps.forEach((st, n) => play.end[st.i] = n); assignHits(play, hits);
   for (const v of all) { v.state = 'ride'; v.ghost = ghost; v.play = play; treeG.remove(v.group); v.group.position.sub(c); g.add(v.group); }
   for (const v of all) if (!views.includes(v)) { emitBits(v.pos, 2, petalMat(v.L.color), .1); v.remove(); }        // buds go back unopened
   views.forEach((v, i) => { if (v.fruit && !res.on.has(i)) { v.skin(WASTE); release(v, play); v.waste = true; } });
-  bv.grown = s; bv.shape(Math.ceil(s / STEPL)); bv.rebuild(); bv.makePads(s);
+  bv.grown = s; if (!b.gone) { board.shape.grow(b, board.branches.filter(o => o !== b), Math.max(4, Math.ceil(s / STEPL))); bv.reshape(); } bv.rebuild(); bv.makePads(s);
   plays.push(play); rush = false;
   if (AC) { const grid = STEP_T, now = AC.currentTime; play.wait = .22 + (grid - ((now + .22 - nextBarTime) % grid + grid) % grid); }
-  voice('snip', SCALE[CHORDS[chordIdx].start + 4], .9); emitBits(c, 7);
+  voice('snip', SCALE[CHORDS[chordIdx].start + 4], .9); emitBits(c, 9, null, .3, 1); emitMotes(c, 0xfff0c0, 12, 1.5);
   if (views.some(v => v.fruit)) showChain(play); updateHud(); return true;
 }
 const WASTE = toon({ color: 0x9a93a4, emissive: 0x2a2436 });
+// what falls on what is settled at the cut: each faller carries the list of fruit it will knock
+function assignHits(play, hits) { for (const h of hits) { const a = itemViews.get(h.by.it.id), b = itemViews.get(h.hit.it.id); if (!a || !b) continue; (a.hits = a.hits || []).push({ v: b, match: h.match }); } for (const h of hits) { const b = itemViews.get(h.hit.it.id); if (b) { board.lose(h.hit.it); b.doomed = true; b.play = play; play.members.add(b); } } }
 function release(v, play) {
-  if (v.state === 'ride') { const g = v.ghost.group; v.pos.set(0, v.off, .03).add(v.group.position).applyQuaternion(g.quaternion).add(g.position); g.remove(v.group); v.vel.copy(v.ghost.vel); }
+  if (v.state === 'ride') { const g = v.ghost.group; v.pos.set(0, v.off, .03).add(v.group.position).applyQuaternion(g.quaternion).add(g.position); g.remove(v.group); v.vel.set(0, -.2, 0); }
   else { treeG.remove(v.group); v.vel.set(0, -.3, 0); }
-  world.add(v.group); v.group.position.copy(v.pos); v.group.rotation.set(0, 0, 0); v.body.position.set(0, 0, 0); if (v.stem) v.stem.position.y = 0; v.budM.visible = false; v.body.scale.setScalar(1);
+  v.pos.z = .16 + fxRand() * .08; world.add(v.group); v.group.position.copy(v.pos); v.group.rotation.set(0, 0, 0); v.body.position.set(0, 0, 0); if (v.stem) v.stem.position.y = 0; v.budM.visible = false; v.body.scale.setScalar(1);
   setDim(v.group, false); v.state = 'fall'; v.play = play; v.life = 0; v.rest = 0; play.members.add(v); falling.push(v);
-  v.ignore = new Set(hangingFruit().filter(h => h.pos.distanceTo(v.pos) < (h.r + v.r) * 1.25)); itemViews.delete(v.it.id);
+  itemViews.delete(v.it.id);
 }
 const RISE = i => { const c = CHORDS[chordIdx].start + i; return c < SCALE.length ? SCALE[c] : SCALE[SCALE.length - 1 - (c % 3)]; };
 function worldPos(v) { return v.state === 'ride' ? v.pos.set(0, v.off, .03).add(v.group.position).applyQuaternion(v.ghost.group.quaternion).add(v.ghost.group.position) : v.pos; }
@@ -704,34 +763,26 @@ function discard(v) {
   if (discardsLeft <= 0) { toast('No discards left this season'); return; }
   discardsLeft--; endAim();
   const play = { cut: false, views: [v], value: SEEDS[v.k].value || 0, mult: 1, knocks: 0, members: new Set(), res: { steps: [] }, i: 0 }; plays.push(play);
-  board.discard(v.it);
-  if (v.fruit) release(v, play); else { emitBits(v.pos, 14, petalMat(v.L.petal), .2, 1); v.remove(); }
-  voice(v.L.voice || 'chime', SCALE[CHORDS[chordIdx].start + 2], .5); sync(); updateHud();
+  if (v.fruit) assignHits(play, board.hits([v.it], relicSet()));
+  board.discard(v.it); if (v.fruit) release(v, play); else { emitBits(v.pos, 14, petalMat(v.L.petal), .2, 1); v.remove(); }
+  voice(v.L.voice || 'chime', SCALE[CHORDS[chordIdx].start + 2], .5); updateHud();
 }
 
 /* ---------- physics: fruit fall, bounce off wood and knock ripe fruit loose ---------- */
-const G = 8.5, STEP = 1 / 120, KNOCK = 1.6, _n = new V3(), _d = new V3(), _w = new V3(), _c = new V3();
-function closest(p, a, b) { _d.copy(b).sub(a); const t = clamp(_w.copy(p).sub(a).dot(_d) / (_d.lengthSq() || 1), 0, 1); return _c.copy(a).addScaledVector(_d, t); }
-function push(f, rr, bounce) { const d2 = f.pos.distanceToSquared(_c); if (d2 >= rr * rr) return; const d = Math.sqrt(d2) || 1e-4; _n.copy(f.pos).sub(_c).multiplyScalar(1 / d); f.pos.copy(_c).addScaledVector(_n, rr); const vn = f.vel.dot(_n); if (vn < 0) f.vel.addScaledVector(_n, -(1 + bounce) * vn); }
+const G = 8.5, STEP = 1 / 120, _n = new V3(), _w = new V3();
 function physics(dt) {
   for (const f of falling) {
     if (f.state !== 'fall') continue;
-    f.vel.y -= G * dt; f.vel.x *= 1 - 1.6 * dt; f.vel.z *= 1 - 1.6 * dt; f.pos.addScaledVector(f.vel, dt);
-    if (!f.landed) {
-      for (const bv of branchViews.values()) { if (bv.b.gone || (f.pos.x * bv.side < -.3)) continue; const n = Math.min(bv.pts.length - 1, Math.floor(bv.grown / STEPL)); for (let i = 0; i + 3 <= n; i += 3) { closest(f.pos, bv.pts[i], bv.pts[i + 3]); push(f, f.r + .045, .25); } }
-      for (const h of hangingFruit()) {
-        const rr = f.r + h.r; if (f.pos.distanceToSquared(h.pos) >= rr * rr) continue;
-        _n.copy(h.pos).sub(f.pos).normalize(); const vn = f.vel.dot(_n);
-        if (f.ignore.has(h) || vn < KNOCK) { _c.copy(h.pos); push(f, rr, .25); h.flash = .5; continue; }
-        board.lose(h.it); release(h, f.play); h.vel.set(_n.x * .5, Math.min(-.4, f.vel.y * .45), _n.z * .5); h.knocked = true; f.vel.multiplyScalar(.6);
-        const p = f.play, kin = h.k === f.k || (relics.includes('redribbon') && [h.k, f.k].every(k => k === 'cherry' || k === 'apple')); f.flash = h.flash = 1; slowPulse = Math.max(slowPulse, .3);
-        if (kin && p.value) { p.knocks++; showChain(p, true); emitMotes(h.pos, 0xffe08a, 14); voice('bell', RISE(p.i + p.knocks), .6); } else voice('chime', RISE(p.i), .4);
-      }
+    f.vel.y -= G * dt; f.pos.addScaledVector(f.vel, dt);
+    if (f.hits && !f.landed) for (const h of [...f.hits]) {
+      const v = h.v, p = f.play; if (f.pos.y > v.pos.y + (f.r + v.r) * .8) continue; f.hits.splice(f.hits.indexOf(h), 1); if (v.state !== 'hang') continue;
+      release(v, p); v.vel.set(0, Math.min(-.5, f.vel.y * .5), 0); v.knocked = true; f.vel.y *= .45; f.flash = v.flash = 1; slowPulse = Math.max(slowPulse, .22);
+      if (h.match) { p.knocks++; if (p.value) showChain(p, true); emitMotes(v.pos, 0xffe08a, 16, 1.3); voice('bell', RISE((p.i || 0) + p.knocks), .7); voice('piano', RISE((p.i || 0) + p.knocks) - 12, .4); } else { emitMotes(v.pos, 0xffffff, 5); voice('kalimba', RISE(p.i || 0), .45); }
     }
-    if (f.pos.y < f.r) { f.pos.y = f.r; if (!f.landed) { f.landed = true; emitMotes(f.pos, f.waste || f.knocked ? 0x9a90a8 : f.L.color, f.waste || f.knocked ? 3 : 12); voice(f.waste ? 'thud' : f.L.voice, SCALE[CHORDS[chordIdx].start + (falling.indexOf(f) % 3)], .3); } if (f.vel.y < -1.2) f.vel.y *= -.25; else f.vel.y = 0; f.vel.x *= 1 - 3 * dt; f.vel.z *= 1 - 3 * dt; }
+    if (f.pos.y < f.r) { f.pos.y = f.r; if (!f.landed) { f.landed = true; emitMotes(f.pos, f.waste || f.knocked ? 0x9a90a8 : f.L.color, f.waste || f.knocked ? 3 : 12); voice(f.waste ? 'thud' : f.L.voice, SCALE[CHORDS[chordIdx].start + (falling.indexOf(f) % 3)], .3); } f.vel.x += (fxRand() - .5) * 1.4; f.vel.z += fxRand() * .5; if (f.vel.y < -1.2) f.vel.y *= -.25; else f.vel.y = 0; f.vel.x *= 1 - 3 * dt; f.vel.z *= 1 - 3 * dt; }
   }
   for (let i = 0; i < falling.length; i++) for (let j = i + 1; j < falling.length; j++) {
-    const a = falling[i], b = falling[j], rr = a.r + b.r; if (a.state !== 'fall' || b.state !== 'fall') continue; const d2 = a.pos.distanceToSquared(b.pos); if (d2 >= rr * rr) continue;
+    const a = falling[i], b = falling[j], rr = a.r + b.r; if (!a.landed || !b.landed || a.state !== 'fall' || b.state !== 'fall') continue; const d2 = a.pos.distanceToSquared(b.pos); if (d2 >= rr * rr) continue;
     const d = Math.sqrt(d2) || 1e-4; _n.copy(b.pos).sub(a.pos).multiplyScalar(1 / d); const m = a.L.mass + b.L.mass; a.pos.addScaledVector(_n, -(rr - d) * b.L.mass / m); b.pos.addScaledVector(_n, (rr - d) * a.L.mass / m);
     const rel = _w.copy(a.vel).sub(b.vel).dot(_n); if (rel > 0) { const j2 = 1.2 * rel / (1 / a.L.mass + 1 / b.L.mass); a.vel.addScaledVector(_n, -j2 / a.L.mass); b.vel.addScaledVector(_n, j2 / b.L.mass); }
   }
@@ -754,98 +805,91 @@ function updateFalling(dt, rdt) {
   }
 }
 
-/* ---------- aiming: choose a branch, then slide along it ---------- */
-const _v = new V3(), TIP = 46, FLICK = 750, HOLD_MS = 160, ARM_MS = 110, ACROSS = .5, STEADY = 380;
+/* ---------- swipe to cut: the blade cuts the first branch it crosses. Resting a finger on a branch previews that cut. ---------- */
+const _v = new V3(), SWIPE = 320, CROSS = .34, PEEK_MS = 220;     // px/s to count as a swipe; |sin| of the angle to the branch
 function toScreen(p, o = {}) { _v.copy(p).applyMatrix4(world.matrixWorld).project(camera); o.x = (_v.x * .5 + .5) * W(); o.y = (-_v.y * .5 + .5) * H(); o.z = _v.z; return o; }
-const depthOf = p => _v.copy(p).applyMatrix4(world.matrixWorld).distanceTo(camera.position);
-function nearOn(bv, tip) {                                     // nearest place on the wood, and nearest thing on the branch
-  let line = 1e9, s = 0, any = 1e9; const q = {}, P = new V3();
-  for (let u = .16; u <= bv.grown; u += STEPL) { toScreen(bv.at(u, P), q); const d = Math.hypot(q.x - tip.x, q.y - tip.y); if (d < line) { line = d; s = u; } }
-  for (const v of itemViews.values()) if (v.bv === bv && v.state === 'hang' && v.pop > .5) { toScreen(v.pos, q); any = Math.min(any, Math.max(0, Math.hypot(q.x - tip.x, q.y - tip.y) - 9)); }
-  return { bv, line, s, d: Math.min(line, any) };
+function aimFor(bv, s) {                                       // what a cut here would bring down; null when there is nothing past it
+  const b = bv.b; let last = -1; b.spots.forEach((x, i) => { if (x) last = i; }); if (bv.b.gone || last < 0 || spotS(last) < s) return null;
+  s = Math.max(.16, s); let from = 0; while (from < last && spotS(from) < s) from++;
+  const A = toScreen(bv.at(Math.max(0, s - .06))), B = toScreen(bv.at(s + .06)), C = toScreen(bv.at(s)), items = ripeBeyond(b, from);
+  return { bv, s, from, x: C.x, y: C.y, dir: Math.atan2(B.y - A.y, B.x - A.x), items, res: scoreCut(items.map(i => i.k), relicSet()) };
 }
-function aimAt(tip, keep, drag) {
-  world.updateMatrixWorld(); camera.updateMatrixWorld();
-  const list = [...branchViews.values()].filter(v => !v.b.gone && v.b.spots.some(Boolean)).map(v => nearOn(v, tip)); let pick = null;
-  const held = keep && list.find(o => o.bv === keep); if (held && held.d < 58) pick = held;
-  else {
-    const near = list.filter(o => o.d < 46); if (!near.length) return null;
-    for (const o of near) { o.score = o.d; if (drag) { const a = toScreen(o.bv.at(Math.max(.1, o.s - .1))), b = toScreen(o.bv.at(o.s + .1)), l = Math.hypot(b.x - a.x, b.y - a.y) || 1; if (Math.abs(((b.x - a.x) * drag.x + (b.y - a.y) * drag.y) / l) > .92) o.score -= 8; } }
-    near.sort((a, b) => a.score - b.score); pick = near[0];
-    for (const o of near) if (o.score < near[0].score + 14 && depthOf(o.bv.at(o.s)) < depthOf(pick.bv.at(pick.s)) - .12) pick = o;      // the branch in front wins
-  }
-  const b = pick.bv.b; let last = -1; b.spots.forEach((x, i) => { if (x) last = i; });
-  const s = clamp(pick.s, .2, spotS(last) - .06); let from = 0; while (from < last && spotS(from) < s) from++;
-  const A = toScreen(pick.bv.at(Math.max(0, s - .06))), B = toScreen(pick.bv.at(s + .06)), C = toScreen(pick.bv.at(s));
-  const items = ripeBeyond(b, from), res = scoreCut(items.map(i => i.k), relicSet());
-  return { bv: pick.bv, s, from, x: C.x, y: C.y, dir: Math.atan2(B.y - A.y, B.x - A.x), items, res };
+// where the segment p-q crosses a branch; the earliest crossing along the swipe wins
+function crossing(p, q) {
+  world.updateMatrixWorld(); camera.updateMatrixWorld(); let best = null; const dx = q.x - p.x, dy = q.y - p.y, L = Math.hypot(dx, dy) || 1, a = {}, c = {};
+  for (const bv of branchViews.values()) { if (bv.b.gone) continue; const n = Math.floor(bv.grown / STEPL);
+    for (let i = 2; i < n; i += 2) { toScreen(bv.pts[i], a); toScreen(bv.pts[Math.min(bv.pts.length - 1, i + 2)], c); const ex = c.x - a.x, ey = c.y - a.y, l = Math.hypot(ex, ey) || 1, den = dx * ey - dy * ex; if (Math.abs(den) / (L * l) < CROSS) continue;
+      const t = ((a.x - p.x) * ey - (a.y - p.y) * ex) / den, u = ((a.x - p.x) * dy - (a.y - p.y) * dx) / den; if (t < 0 || t > 1 || u < 0 || u > 1) continue;
+      if (!best || t < best.t) { const aim = aimFor(bv, (i + u * 2) * STEPL); if (aim) best = { t, aim }; } } }
+  return best && best.aim;
 }
-const pointers = new Map(); let pointerId = null, mode = null, downAt = 0, startPt = null, lastX = 0, lastY = 0, samples = [], trace = [], aimHist = [], aim = null, aimSince = 0, slash = null, pinch = null, lit = [];
-const isArmed = () => !!aim && performance.now() - aimSince >= ARM_MS;
+function aimAt(pt) {                                           // the branch nearest a resting finger, by its wood or anything on it
+  world.updateMatrixWorld(); camera.updateMatrixWorld(); let best = null; const q = {}, P = new V3();
+  for (const bv of branchViews.values()) { if (bv.b.gone) continue; let line = 1e9, s = 0, any = 1e9;
+    for (let u = .16; u <= bv.grown; u += STEPL) { toScreen(bv.at(u, P), q); const d = Math.hypot(q.x - pt.x, q.y - pt.y); if (d < line) { line = d; s = u; } }
+    for (const v of itemViews.values()) if (v.bv === bv && v.state === 'hang' && !v.doomed) { toScreen(v.pos, q); any = Math.min(any, Math.max(0, Math.hypot(q.x - pt.x, q.y - pt.y) - 9)); }
+    const d = Math.min(line, any); if (d < 44 && (!best || d < best.d)) { const last = bv.b.spots.reduce((m, x, i) => x ? i : m, -1); if (last >= 0) best = { d, bv, s: Math.min(s, spotS(last) - .06) }; } }
+  return best && aimFor(best.bv, best.s);
+}
+const pointers = new Map(); let pointerId = null, mode = null, downAt = 0, startPt = null, stillAt = 0, blade = [], aim = null, pinch = null, lit = [], slash = null;
 function clearLit() { for (const v of lit) if (v.state !== 'gone') { v.skin(v.waste ? WASTE : v.L.mat); if (v.state === 'hang') v.group.scale.setScalar(1); } lit = []; }
-function setAim(a, t) {
-  if (!a || !aim || a.bv !== aim.bv) { aimSince = performance.now(); dimOthers(a && a.bv); }
-  clearLit(); aim = a;
-  if (a) {
-    const used = new Set(a.res.steps.map(s => s.i));
-    a.items.forEach((it, i) => { const v = itemViews.get(it.id); if (!v) return; lit.push(v); const on = used.has(i) || a.res.on.has(i); v.skin(on ? v.L.hi : v.fruit ? WASTE : v.L.mat); if (on) v.group.scale.setScalar(1.1); });
-    const own = new Set(a.items.map(i => i.id)); a.drops = a.items.map((it, i) => ({ v: itemViews.get(it.id), i })).filter(o => o.v && o.v.fruit).map(o => ({ v: o.v, hit: predict(o.v, own) }));
-    aimHist.push({ aim: a, t, armed: isArmed() }); if (aimHist.length > 40) aimHist.shift();
-  }
+function setAim(a) {
+  if (!a !== !aim || (a && a.bv !== aim.bv)) dimOthers(a && a.bv);
+  clearLit(); aim = a; if (!a) return;
+  const used = new Set(a.res.steps.map(s => s.i));
+  a.items.forEach((it, i) => { const v = itemViews.get(it.id); if (!v) return; lit.push(v); const on = used.has(i) || a.res.on.has(i); v.skin(on ? v.L.hi : v.fruit ? WASTE : v.L.mat); if (on) v.group.scale.setScalar(1.1); });
+  a.hits = board.hits(a.items, relicSet()).map(h => ({ v: itemViews.get(h.hit.it.id), by: itemViews.get(h.by.it.id), match: h.match })).filter(h => h.v && h.by);
+  for (const h of a.hits) setDim(h.v.group, false);            // fruit it would knock loose stays bright
 }
-function predict(v, own) { let best = null; for (const h of hangingFruit()) if (!own.has(h.it.id) && h.pos.y < v.pos.y - .05 && Math.hypot(h.pos.x - v.pos.x, h.pos.z - v.pos.z) < (v.r + h.r) * .92 && (!best || h.pos.y > best.pos.y)) best = h; return best; }
 function endAim() { if (!aim && !lit.length) return; clearLit(); aim = null; dimOthers(null); }
-const dragDir = () => { const n = trace.length; if (n < 3) return null; const a = trace[Math.max(0, n - 8)], b = trace[n - 1], l = Math.hypot(b.x - a.x, b.y - a.y); return l > 18 ? { x: (b.x - a.x) / l, y: (b.y - a.y) / l } : null; };
-const canAim = () => phase === 'play' && !cutting() && prunesLeft > 0;
-function enterAim(x, y, t) { if (!canAim()) { mode = 'wait'; return; } mode = 'aim'; setAim(aimAt({ x, y: y - TIP }, null, dragDir()), t); }
-function peak() { if (samples.length < 2) return { v: 0, dx: 0, dy: 0 }; const now = samples[samples.length - 1].t; samples = samples.filter(s => now - s.t <= 150); let v = 0; for (let i = 1; i < samples.length; i++) { const a = samples[i - 1], b = samples[i]; v = Math.max(v, Math.hypot(b.x - a.x, b.y - a.y) / Math.max(6, b.t - a.t) * 1000); } const a = samples[0], b = samples[samples.length - 1]; return { v, dx: b.x - a.x, dy: b.y - a.y }; }
-const ray = new THREE.Raycaster(), cast = (x, y, o) => { ray.setFromCamera({ x: x / W() * 2 - 1, y: -(y / H()) * 2 + 1 }, camera); return ray.intersectObjects(o, false)[0]; };
+const canCut = () => phase === 'play' && !cutting() && prunesLeft > 0;
+const ray = new THREE.Raycaster();
 canvas.addEventListener('pointerdown', e => {
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* synthetic touch */ } zoomIdle = 0;
   if (pointers.size === 2) { endAim(); mode = 'pinch'; pointerId = null; const [a, b] = [...pointers.values()]; pinch = { d0: Math.hypot(a.x - b.x, a.y - b.y), z0: zoom }; const p = new V3(); ray.setFromCamera({ x: (a.x + b.x) / W() - 1, y: -(a.y + b.y) / H() + 1 }, camera); if (ray.ray.intersectPlane(new THREE.Plane(new V3(0, 0, 1), 0), p)) focus.set(clamp(p.x, -2, 2), clamp(p.y, 1, 6.4), 0); return; }
   if (pointerId !== null || pointers.size > 2) return;
-  pointerId = e.pointerId; startPt = { x: e.clientX, y: e.clientY }; downAt = performance.now(); lastX = e.clientX; lastY = e.clientY; samples = [{ x: e.clientX, y: e.clientY, t: e.timeStamp }]; trace = [samples[0]]; aimHist = [];
-  mode = (canAim() && aimAt({ x: e.clientX, y: e.clientY - TIP })) ? 'pending' : cast(e.clientX, e.clientY, [ground, trunkMesh]) || !canAim() ? 'turnish' : 'pending';
+  pointerId = e.pointerId; startPt = { x: e.clientX, y: e.clientY }; downAt = stillAt = performance.now(); mode = 'down'; blade = [{ x: e.clientX, y: e.clientY, t: e.timeStamp, at: performance.now() }];
 });
+function slice(p, q, dt) {                                     // one step of the blade
+  if (mode !== 'down' && mode !== 'peek') return; const L = Math.hypot(q.x - p.x, q.y - p.y); if (L < 2 || L / Math.max(4, dt) * 1000 < SWIPE) return;
+  stillAt = performance.now(); endAim(); mode = 'down'; if (!canCut()) return;
+  const a = crossing(p, q); if (!a) return;
+  const ux = (q.x - p.x) / L, uy = (q.y - p.y) / L; slash = { x0: a.x - ux * 90, y0: a.y - uy * 90, x1: a.x + ux * 90, y1: a.y + uy * 90, t: 1 }; mode = 'spent'; performCut(a);     // one swipe, one cut
+}
 canvas.addEventListener('pointermove', e => {
   if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (mode === 'pinch' && pinch && pointers.size === 2) { const [a, b] = [...pointers.values()]; zoom = clamp(pinch.z0 * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d0, 1, ZOOM_MAX); zoomIdle = 0; return; }
   if (e.pointerId !== pointerId) return;
-  if (mode === 'turnish' && Math.hypot(e.clientX - startPt.x, e.clientY - startPt.y) > 6) mode = 'turn';
-  if (mode === 'turn') { const dx = e.clientX - lastX, dy = e.clientY - lastY, edge = Math.max(0, Math.abs(turn) - TURN_MAX * .8) / (TURN_MAX * .4), k = turn * dx > 0 ? Math.max(0, 1 - edge) : 1; turn = clamp(turn + dx * .008 * k, -TURN_MAX, TURN_MAX); turnVel = dx * .008 * k; camTilt = clamp(camTilt + dy * .0025, TILT_MIN, TILT_MAX); lastX = e.clientX; lastY = e.clientY; $('turnHint').style.opacity = 0; return; }
-  const prev = samples[samples.length - 1], step = prev ? Math.hypot(e.clientX - prev.x, e.clientY - prev.y) : 0;
-  samples.push({ x: e.clientX, y: e.clientY, t: e.timeStamp }); trace.push(samples[samples.length - 1]); if (trace.length > 60) trace.shift();
-  if (mode === 'pending' && Math.hypot(e.clientX - startPt.x, e.clientY - startPt.y) > 8) enterAim(e.clientX, e.clientY, e.timeStamp);
-  if (mode !== 'aim') return;
-  const sp = peak(); if (sp.v > FLICK || step > 70) { tryFlick(step > 70 && sp.v <= FLICK ? { v: sp.v, dx: e.clientX - prev.x, dy: e.clientY - prev.y } : sp); return; }
-  if (sp.v < STEADY && step < 20) setAim(aimAt({ x: e.clientX, y: e.clientY - TIP }, aim && aim.bv, dragDir()), e.timeStamp);
+  // measure over the last few points, so one slow sample does not blunt a swipe
+  const q = { x: e.clientX, y: e.clientY, t: e.timeStamp, at: performance.now() }, p = blade[blade.length - 1]; blade.push(q); if (blade.length > 40) blade.shift();
+  let k = blade.length - 2; while (k > 0 && q.t - blade[k].t < 40) k--; const far = Math.hypot(q.x - blade[k].x, q.y - blade[k].y), dt = Math.max(4, q.t - blade[k].t), step = Math.hypot(q.x - p.x, q.y - p.y);
+  slice(p, q, step ? Math.min(Math.max(4, q.t - p.t), step * dt / Math.max(1, far)) : 1e4);
+  if (mode === 'peek') setAim(aimAt(q));
 });
-function flickStart() { let i = trace.length - 1; while (i > 0) { const a = trace[i - 1], b = trace[i]; if (Math.hypot(b.x - a.x, b.y - a.y) / Math.max(4, b.t - a.t) * 1000 < 250) break; i--; } return trace[Math.max(0, i - 1)].t; }
-function tryFlick(sp) {
-  const t0 = flickStart(); let en = null; for (let k = aimHist.length - 1; k >= 0; k--) if (aimHist[k].t <= t0) { en = aimHist[k]; break; }
-  const a = en ? en.aim : aim, armed = en ? en.armed || isArmed() : isArmed(), l = Math.hypot(sp.dx, sp.dy) || 1, ux = sp.dx / l, uy = sp.dy / l, across = a ? Math.abs(Math.cos(a.dir) * uy - Math.sin(a.dir) * ux) : 0;
-  endAim(); mode = 'done'; if (!a || !armed) return; if (across < ACROSS) { toast('Flick across the branch to cut'); return; }
-  slash = { x0: a.x - ux * 80, y0: a.y - uy * 80, x1: a.x + ux * 80, y1: a.y + uy * 80, t: 1 }; performCut(a);
-}
 function endPointer(e, cancelled) {
   pointers.delete(e.pointerId); if (mode === 'pinch') { if (!pointers.size) { mode = null; pinch = null; } return; } if (e.pointerId !== pointerId) return; pointerId = null;
-  const tap = !cancelled && performance.now() - downAt < 400 && Math.hypot(e.clientX - startPt.x, e.clientY - startPt.y) <= 8;
-  if (mode === 'aim') { samples.push({ x: e.clientX, y: e.clientY, t: e.timeStamp }); trace.push(samples[samples.length - 1]); const sp = peak(); if (!cancelled && sp.v > FLICK && aim) tryFlick(sp); else endAim(); }
-  else if (tap && cutting()) rush = true;                      // a tap hurries a chain along
-  else if (tap && (mode === 'pending' || mode === 'turnish')) { let best = 30, f = null; const q = {}; world.updateMatrixWorld(); for (const v of itemViews.values()) if (v.state === 'hang' && v.it.ripe && v.ripe > .8) { toScreen(v.pos, q); const d = Math.hypot(q.x - e.clientX, q.y - e.clientY); if (d < best) { best = d; f = v; } } if (f) discard(f); }
-  mode = null;
+  const moved = Math.hypot(e.clientX - startPt.x, e.clientY - startPt.y), quick = performance.now() - downAt < 400;
+  if (!cancelled && mode === 'down' && moved > 30 && blade.length > 1) {      // a swipe that stopped just short of the wood still counts
+    const a = blade[Math.max(0, blade.length - 5)], b = { x: e.clientX, y: e.clientY }, l = Math.hypot(b.x - a.x, b.y - a.y) || 1, dt = Math.max(4, blade[blade.length - 1].t - a.t); slice(a, { x: b.x + (b.x - a.x) / l * 16, y: b.y + (b.y - a.y) / l * 16 }, dt); }
+  else if (!cancelled && quick && moved <= 8) {
+    if (cutting()) rush = true;                                // a tap hurries a chain along
+    else { let best = 30, f = null; const q = {}; world.updateMatrixWorld(); for (const v of itemViews.values()) if (v.state === 'hang' && !v.doomed && v.it.ripe && v.ripe > .8) { toScreen(v.pos, q); const d = Math.hypot(q.x - e.clientX, q.y - e.clientY); if (d < best) { best = d; f = v; } } if (f) discard(f); }
+  }
+  endAim(); mode = null;
 }
 canvas.addEventListener('pointerup', e => endPointer(e, false)); canvas.addEventListener('pointercancel', e => endPointer(e, true));
 
 function drawOverlay() {
   tctx.clearRect(0, 0, W(), H()); tctx.lineCap = tctx.lineJoin = 'round'; const q = {}, r = {};
-  if (mode === 'aim' && aim) {
-    const armed = isArmed();
+  if (blade.length > 1 && mode !== 'peek') {                   // the blade: a tapering ribbon of light behind the finger
+    const now = performance.now(), P = blade.filter(p => now - p.at < 170); tctx.shadowColor = 'rgba(255,214,130,.9)'; tctx.shadowBlur = 12;
+    for (let i = 1; i < P.length; i++) { const k = (i / P.length) * (1 - (now - P[i].at) / 170); if (k <= 0) continue; tctx.strokeStyle = `rgba(255,252,238,${.35 + .65 * k})`; tctx.lineWidth = 1 + 8 * k; tctx.beginPath(); tctx.moveTo(P[i - 1].x, P[i - 1].y); tctx.lineTo(P[i].x, P[i].y); tctx.stroke(); } tctx.shadowBlur = 0;
+  }
+  if (mode === 'peek' && aim) {
     tctx.beginPath(); for (let s = aim.s; s <= aim.bv.grown; s += STEPL) { toScreen(aim.bv.at(s), q); s === aim.s ? tctx.moveTo(q.x, q.y) : tctx.lineTo(q.x, q.y); }
-    tctx.strokeStyle = armed ? 'rgba(255,226,150,.5)' : 'rgba(255,244,214,.28)'; tctx.lineWidth = 9; tctx.stroke(); tctx.strokeStyle = armed ? 'rgba(255,238,180,.95)' : 'rgba(255,244,214,.6)'; tctx.lineWidth = 2; tctx.stroke();
-    for (const { v, hit } of aim.drops) { toScreen(v.pos, q); if (hit) toScreen(hit.pos, r); else toScreen(_w.set(v.pos.x, 0, v.pos.z), r); tctx.setLineDash([2, 6]); tctx.lineWidth = 1.2; tctx.strokeStyle = 'rgba(255,250,235,.4)'; tctx.beginPath(); tctx.moveTo(q.x, q.y + 16); tctx.lineTo(r.x, r.y - (hit ? 16 : 0)); tctx.stroke(); tctx.setLineDash([]); if (hit) { tctx.strokeStyle = hit.k === v.k ? 'rgba(255,214,120,1)' : 'rgba(255,250,235,.5)'; tctx.lineWidth = hit.k === v.k ? 2.5 : 1.2; tctx.beginPath(); tctx.arc(r.x, r.y, 19, 0, 6.29); tctx.stroke(); } }
+    tctx.strokeStyle = 'rgba(255,226,150,.45)'; tctx.lineWidth = 9; tctx.stroke(); tctx.strokeStyle = 'rgba(255,238,180,.9)'; tctx.lineWidth = 2; tctx.stroke();
+    for (const { v, by, match } of aim.hits) { toScreen(by.pos, q); toScreen(v.pos, r); tctx.setLineDash([2, 6]); tctx.lineWidth = 1.4; tctx.strokeStyle = match ? 'rgba(255,224,140,.9)' : 'rgba(255,250,235,.55)'; tctx.beginPath(); tctx.moveTo(q.x, q.y + 16); tctx.lineTo(r.x, r.y - 18); tctx.stroke(); tctx.setLineDash([]); tctx.lineWidth = match ? 3 : 1.5; tctx.beginPath(); tctx.arc(r.x, r.y, 20, 0, 6.29); tctx.stroke(); }
     const nx = -Math.sin(aim.dir), ny = Math.cos(aim.dir); tctx.strokeStyle = '#fff6da'; tctx.lineWidth = 3; tctx.beginPath(); tctx.moveTo(aim.x - nx * 13, aim.y - ny * 13); tctx.lineTo(aim.x + nx * 13, aim.y + ny * 13); tctx.stroke();
-    if (armed) { tctx.strokeStyle = 'rgba(255,226,140,.95)'; tctx.lineWidth = 2; tctx.beginPath(); tctx.arc(aim.x, aim.y, 18, 0, 6.29); tctx.stroke(); }
   }
   if (slash && slash.t > 0) for (const [w, a] of [[14, .25], [2.5, .95]]) { tctx.strokeStyle = `rgba(255,248,226,${a * slash.t})`; tctx.lineWidth = w; tctx.beginPath(); tctx.moveTo(slash.x0, slash.y0); tctx.lineTo(slash.x1, slash.y1); tctx.stroke(); }
 }
@@ -886,8 +930,8 @@ function startSeason(n) {
   updateHud(); $('coinText').textContent = ''; toast(n > 1 ? `${PALETTES[(n - 1) % 4].name}. The spirit asks for ${fmt(offering)}` : `The spirit asks for ${fmt(offering)}`);
 }
 function newRun() {
-  runSeed = (runSeed * 31 + 17) % 1000003; relics = []; coins = 0; stats = { best: 0 }; plays = []; shop = null; endAim(); clearViews(); hideChain(); heat = 0; turn = turnVel = 0; camTilt = 0;
-  buildTrunk(runSeed); board = new Board(runSeed, startDeck()); sync(true); for (const id of ['over', 'shop', 'satchel']) $(id).classList.remove('on'); startSeason(1);
+  runSeed = (runSeed * 31 + 17) % 1000003; relics = []; coins = 0; stats = { best: 0 }; plays = []; shop = null; endAim(); clearViews(); hideChain(); heat = 0;
+  board = new Board(runSeed, startDeck()); buildTree(runSeed); sync(true); for (const id of ['over', 'shop', 'satchel']) $(id).classList.remove('on'); startSeason(1);
 }
 function gameOver() { phase = 'over'; $('overText').textContent = `You reached ${PALETTES[(season - 1) % 4].name.toLowerCase()} of year ${Math.ceil(season / 4)}, short of the offering by ${fmt(offering - harvest)}. Your best cut was worth ${fmt(stats.best)}.`; setTimeout(() => phase === 'over' && $('over').classList.add('on'), 900); }
 function seasonWon() {
@@ -954,24 +998,27 @@ $('mute').addEventListener('click', () => { muted = !muted; if (master) master.g
 function startGame() { if (!AC) { try { initAudio(); } catch (err) { /* sound is optional */ } } else if (AC.state === 'suspended') AC.resume(); $('start').classList.add('gone'); }
 window.addEventListener('pointerdown', startGame, true); window.addEventListener('touchend', () => AC && AC.state === 'suspended' && AC.resume(), true); $('begin').addEventListener('click', startGame);
 
+/* ---------- petals, leaves or snow drifting across the scene ---------- */
+let nextDrift = 0;
+function drift(dt) { if ((nextDrift -= dt) > 0) return; nextDrift = palette.every * (.6 + fxRand() * .8); const c = palette.drift[Math.floor(fxRand() * palette.drift.length)]; if (palette.name === 'Summer') { const p = new V3((fxRand() - .5) * 3.6, .4 + fxRand() * 3, .8); for (let i = 0; i < 2; i++) emitMotes(p, c, 1, .25); return; } emitBits(new V3((fxRand() - .5) * 4.4, 7.4, -.6 + fxRand() * 1.6), 1, petalMat(c), .1); const L = bits[bits.length - 1]; L.quiet = true; }
+
 /* ---------- loop ---------- */
 let last = performance.now(), acc = 0, ts = 1, clockT = 0;
 function loop(now) {
   const rdt = Math.min(.05, (now - last) / 1000); last = now;
-  if (mode === 'pending' && now - downAt > HOLD_MS && startPt) enterAim(startPt.x, startPt.y, samples.length ? samples[samples.length - 1].t : 0);
-  slowPulse = Math.max(0, slowPulse - rdt); ts += ((mode === 'aim' ? .3 : slowPulse > 0 ? .4 : 1) - ts) * Math.min(1, rdt * 10); const dt = rdt * ts; clockT += rdt; acc += dt;
+  if (mode === 'down' && now - stillAt > PEEK_MS && canCut()) { mode = 'peek'; setAim(aimAt(blade[blade.length - 1])); }
+  slowPulse = Math.max(0, slowPulse - rdt); ts += ((slowPulse > 0 ? .4 : 1) - ts) * Math.min(1, rdt * 10); const dt = rdt * ts; clockT += rdt; acc += dt;
   let n = 0; while (acc >= STEP && n++ < 12) { physics(STEP); acc -= STEP; }
-  if (mode !== 'turn') { turn = clamp(turn + turnVel, -TURN_MAX, TURN_MAX); turnVel *= .9; }
-  world.rotation.y = turn; crown.rotation.y = -turn * .85; for (const m of crown.children) m.rotation.z = Math.sin(clockT * .5 + m.userData.ph) * .02;
+  for (const m of crown.children) m.rotation.z = Math.sin(clockT * .5 + m.userData.ph) * .02;
   if (!pointers.size && zoom > 1 && (zoomIdle += rdt) > 4) zoom = Math.max(1, zoom - rdt * .8);
   placeCamera(); if (slash) slash.t -= rdt * 2.5;
   for (const v of [...branchViews.values()]) v.update(rdt, clockT);
   for (const v of itemViews.values()) if (v.state === 'hang') v.update(rdt, clockT);
-  updatePlays(rdt); updateFalling(dt, rdt); updateFx(rdt, clockT); updateJar(rdt); drawOverlay(); renderer.render(scene, camera); requestAnimationFrame(loop);
+  updatePlays(rdt); updateFalling(dt, rdt); updateFx(rdt, clockT); drift(rdt); updateJar(rdt); drawOverlay(); renderer.render(scene, camera); requestAnimationFrame(loop);
 }
 drawIcons(); resize(); newRun(); requestAnimationFrame(loop);
-window.__orchard = { get board() { return board; }, get views() { return itemViews; }, get branches() { return branchViews; }, get plays() { return plays; }, get falling() { return falling; }, get relics() { return relics; }, set relics(r) { relics = r; updateHud(); }, get shop() { return shop; }, world, info: renderer.info, aimAt, performCut, discard, toScreen, spotS, scoreCut, shopAct, closeShop, newRun, sync, applyPalette, startSeason, setCoins(n) { coins = n; updateHud(); }, setTurn(a) { turn = a; world.rotation.y = a; world.updateMatrixWorld(true); }, clearBoard() { clearViews(); }, ripe() { return hangingFruit().length; },
-  get state() { return { season, offering, harvest, prunesLeft, discardsLeft, coins, phase, mode, best: stats.best, aim: aim && { b: aim.bv.b.id, from: aim.from, total: aim.res.total }, armed: isArmed() }; } };
+window.__orchard = { get board() { return board; }, get views() { return itemViews; }, get branches() { return branchViews; }, get plays() { return plays; }, get falling() { return falling; }, get relics() { return relics; }, set relics(r) { relics = r; updateHud(); }, get shop() { return shop; }, world, info: renderer.info, aimAt, aimFor, performCut, discard, toScreen, spotS, scoreCut, shopAct, closeShop, newRun, sync, applyPalette, startSeason, setCoins(n) { coins = n; updateHud(); }, clearBoard() { clearViews(); }, ripe() { return hangingFruit().length; },
+  get state() { return { season, offering, harvest, prunesLeft, discardsLeft, coins, phase, mode, best: stats.best, aim: aim && { b: aim.bv.b.id, from: aim.from, total: aim.res.total } }; } };
 
 })();
 </script>

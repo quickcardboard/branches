@@ -18,18 +18,21 @@ const rim = new THREE.DirectionalLight(0xffb48a, 0.2); rim.position.set(5, 2, -4
 let zoom = 1, zoomIdle = 0, camDist = 16, fitY = 3.4;
 const focus = new V3(0, 3.4, 0), lookAt = new V3();
 const BASE_EL = 0.05, ZOOM_MAX = 2.2;
-const REACH = 1.92, TOP = 6.95, BOTTOM = -0.55;      // the crown is built to fill exactly this frame
+const BOTTOM = -0.55;                                // the crown is built to fill exactly this frame, which opens as the tree grows
+let grownBy = 0, showBy = 0;                         // years of growth, and how much of it the camera shows
 function resize() {
   const w = W(), h = H(), dpr = Math.min(window.devicePixelRatio || 1, 2);
   renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
   trail.width = w * dpr; trail.height = h * dpr; tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   camera.aspect = w / h; camera.updateProjectionMatrix();
-  const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), hud = 104 / h;          // keep the crown below the top strip
+  fitCamera(); placeCamera(); paintScene();
+}
+function fitCamera() {
+  const REACH = 1.92 + YEAR.x * showBy, TOP = 6.95 + YEAR.top * showBy, t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), hud = 104 / H();          // keep the crown below the top strip
   const span = (TOP - BOTTOM) / (1 - hud);
   camDist = Math.max(span / 2 / t, REACH / (t * camera.aspect));
   const half = camDist * t; fitY = Math.max(BOTTOM + half, TOP + 2 * half * hud - half);
   fitY = lerp(BOTTOM + half, fitY, 0.6);
-  placeCamera(); paintScene();
 }
 function placeCamera() {
   const el = BASE_EL, d = camDist / zoom;
@@ -224,15 +227,16 @@ function limbMesh(pts2, r0, r1, z, flare) {
   const n = pts2.length, pts = pts2.map(([x, y], i) => new V3(x, y, z * Math.min(1, i / 6))), rad = pts.map((p, i) => lerp(r0, r1, Math.pow(i / (n - 1), .85)) * (flare ? 1 : 1 + .5 * Math.max(0, 1 - i / 5))), ph = treeR() * 6.28;
   return withOutline(new THREE.Mesh(tubeGeo(pts, rad, flare ? 18 : 12, flare ? (i, a) => { const y = pts[i].y, k = Math.max(0, 1 - (y + .15) / .85); return 1 + k * k * (1.05 + .55 * Math.cos(a * 5 + ph)) + .05 * Math.sin(a * 3 + y * 1.6 + ph); } : null), BARK), OUT_WOOD);
 }
-function buildTree(seed) {
-  treeG.clear(); treeR = mulberry32(seed * 13 + 5); const R = treeR, limbs = board.shape.limbs, tips = limbs.map(l => l[l.length - 1]);
-  limbs.forEach((l, i) => { const m = i ? limbMesh(l, .125, .03, -.03, false) : limbMesh(l, .27, .03, 0, true); if (!i) trunkMesh = m; treeG.add(m); });
+let wood = null;
+function buildTree(seed) {                                      // the lasting wood and its crown; called again each year the tree grows
+  if (wood) treeG.remove(wood); wood = new THREE.Group(); treeG.add(wood); treeR = mulberry32(seed * 13 + 5); const R = treeR, limbs = board.shape.limbs, tips = limbs.map(l => l[l.length - 1]);
+  limbs.forEach((l, i) => { const m = i ? limbMesh(l, .125, .03, -.03, false) : limbMesh(l, .27, .03, 0, true); if (!i) trunkMesh = m; wood.add(m); });
   if (crown) world.remove(crown); crown = new THREE.Group(); world.add(crown);
   // the crown follows the limbs, behind every branch and in a quieter tone
   const spots = []; for (const l of limbs) for (let i = Math.floor(l.length * .5); i < l.length; i += 7) for (const s of [-1, 1]) spots.push([l[i][0] + s * (.5 + R() * .35), l[i][1] + .1 + R() * .4, .62 + R() * .2]);
   for (const [x, y] of tips) spots.push([x, y + .15, .78], [x - .55, y - .1, .62], [x + .55, y - .1, .62]);
-  spots.forEach(([x, y, r], i) => { const m = new THREE.Mesh(puffGeo(r, 85, .38, R), BACK[i % 3]); m.position.set(clamp(x, -1.45, 1.45), Math.min(6.2, y), -1 - R() * .6); m.userData.ph = R() * 6.28; crown.add(m); });
-  for (const [x, y] of tips) for (const [dx, dy, z, r] of [[-.3, .02, -.2, .36], [0, .1, -.12, .38], [.32, 0, -.2, .36]]) { const m = new THREE.Mesh(puffGeo(r, 42, .26, R), LEAF[dx ? 1 : 0]); m.position.set(x + dx, y + dy, z); treeG.add(m); }
+  spots.forEach(([x, y, r], i) => { const m = new THREE.Mesh(puffGeo(r, 85, .38, R), BACK[i % 3]); m.position.set(clamp(x, -1.45 - YEAR.x * grownBy, 1.45 + YEAR.x * grownBy), Math.min(6.2 + YEAR.top * grownBy, y), -1 - R() * .6); m.userData.ph = R() * 6.28; crown.add(m); });
+  for (const [x, y] of tips) for (const [dx, dy, z, r] of [[-.3, .02, -.2, .36], [0, .1, -.12, .38], [.32, 0, -.2, .36]]) { const m = new THREE.Mesh(puffGeo(r, 42, .26, R), LEAF[dx ? 1 : 0]); m.position.set(x + dx, y + dy, z); wood.add(m); }
 }
 
 const branchViews = new Map(), itemViews = new Map();

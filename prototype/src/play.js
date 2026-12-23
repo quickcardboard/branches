@@ -1,5 +1,5 @@
 /* ---------- run state ---------- */
-let board = null, relics = [], coins = 0, season = 1, harvest = 0, shownHarvest = 0, offering = 0, prunesLeft = 0, discardsLeft = 0;
+let board = null, relics = [], coins = 0, trims = 0, season = 1, harvest = 0, shownHarvest = 0, offering = 0, prunesLeft = 0, discardsLeft = 0;
 let phase = 'play', plays = [], shop = null, runSeed = Date.now() % 1000003, stats = { best: 0 };
 const relicSet = () => new Set(relics), cutting = () => plays.some(p => p.cut);
 const fmt = n => Math.round(n).toLocaleString('en-US');
@@ -274,12 +274,12 @@ const img = (k, c = '') => `<img class="${c}" src="${ICON[k]}" alt="${SEEDS[k].n
 
 /* ---------- seasons, satchel and the travelling salesman ---------- */
 function startSeason(n) {
-  season = n; offering = offeringFor(n); harvest = shownHarvest = 0; prunesLeft = TUNE.prunes; discardsLeft = TUNE.discards; phase = 'play'; board.newSeason(); sync(); applyPalette(n);
-  updateHud(); $('coinText').textContent = ''; toast(n > 1 ? `${PALETTES[(n - 1) % 4].name}. The spirit asks for ${fmt(offering)}` : `The spirit asks for ${fmt(offering)}`);
+  season = n; offering = offeringFor(n); harvest = shownHarvest = 0; prunesLeft = TUNE.prunes; discardsLeft = TUNE.discards; phase = 'play'; const older = board.newSeason(n); if (older) { grownBy = board.year - 1; buildTree(runSeed + board.year); [0, 1, 2, 4].forEach((k, i) => voice('bell', SCALE[CHORDS[chordIdx].start + k], .6, AC ? AC.currentTime + i * .14 : 0)); } sync(); applyPalette(n);
+  updateHud(); $('coinText').textContent = ''; toast(older ? `A new year, and your tree has grown. The spirit asks for ${fmt(offering)}` : n > 1 ? `${PALETTES[(n - 1) % 4].name}. The spirit asks for ${fmt(offering)}` : `The spirit asks for ${fmt(offering)}`);
 }
 function newRun() {
-  runSeed = (runSeed * 31 + 17) % 1000003; relics = []; coins = 0; stats = { best: 0 }; plays = []; shop = null; endAim(); clearViews(); hideChain(); heat = 0;
-  board = new Board(runSeed, startDeck()); buildTree(runSeed); sync(true); for (const id of ['over', 'shop', 'satchel']) $(id).classList.remove('on'); startSeason(1);
+  runSeed = (runSeed * 31 + 17) % 1000003; relics = []; coins = 0; trims = 0; stats = { best: 0 }; plays = []; shop = null; endAim(); clearViews(); hideChain(); heat = 0;
+  board = new Board(runSeed, startDeck()); grownBy = showBy = 0; fitCamera(); buildTree(runSeed); sync(true); for (const id of ['over', 'shop', 'satchel']) $(id).classList.remove('on'); startSeason(1);
 }
 function gameOver() { phase = 'over'; $('overText').textContent = `You reached ${PALETTES[(season - 1) % 4].name.toLowerCase()} of year ${Math.ceil(season / 4)}, short of the offering by ${fmt(offering - harvest)}. Your best cut was worth ${fmt(stats.best)}.`; setTimeout(() => phase === 'over' && $('over').classList.add('on'), 900); }
 function seasonWon() {
@@ -289,7 +289,7 @@ function seasonWon() {
 }
 const rnd = () => shop.R();
 function openShop(pay) {
-  const R = mulberry32(runSeed + season * 977); shop = { R, pay, packets: ['orchard', 'mixed', 'wild'].map(t => rollPacket(t, R)), packetDone: null, gift: null, giftDone: false, freeCompost: true, compostPrice: TUNE.compostPrice, reroll: TUNE.rerollPrice };
+  const R = mulberry32(runSeed + season * 977); shop = { R, pay, packets: ['orchard', 'mixed', 'wild'].map(t => rollPacket(t, R)), packetDone: null, gift: null, giftDone: false, reroll: TUNE.rerollPrice };
   const left = Object.keys(RELICS).filter(k => !relics.includes(k)); if (season % 4 === 1 && left.length && relics.length < TUNE.relicSlots) shop.gift = pickRelics(3);
   rollCart(); phase = 'shop'; renderShop(); $('shop').classList.add('on'); $('shop').scrollTop = 0;
 }
@@ -307,8 +307,8 @@ function renderShop() {
   if (s.gift) h += `<h3>A gift from the spirit <span>${s.giftDone ? '' : 'keep one relic'}</span></h3>` + (s.giftDone ? `<p class="note">You kept ${RELICS[s.giftDone].name}.</p>` : `<div class="stack">${s.gift.map(k => `<button class="row" ${act('gift:' + k)}><span class="tg">${RELICS[k].g}</span><span><b>${RELICS[k].name}</b>${RELICS[k].text}</span></button>`).join('')}</div>`);
   h += `<h3>Seeds for the satchel <span>${s.packetDone === null ? 'choose one packet, or skip' : ''}</span></h3>`;
   h += s.packetDone !== null ? `<p class="note">${s.packetDone < 0 ? 'You kept the satchel as it is.' : 'Planted ' + packetText(s.packets[s.packetDone]) + '.'}</p>` : `<div class="stack">${s.packets.map((p, i) => `<button class="row packet" ${act('packet:' + i)}><span class="seeds">${p.seeds.map(k => img(k)).join('')}</span><span><b>${PACKETS[p.type].name}</b>${packetText(p)}${packetRules(p)}</span></button>`).join('')}<button class="skip" ${act('skip')}>Skip</button></div>`;
-  const D = counts(board.deck()), price = s.freeCompost ? 0 : s.compostPrice;
-  h += `<h3>Compost a seed <span>${s.freeCompost ? 'one free, gone for good' : price + ' coins for another'}</span></h3><div class="chips">${Object.keys(SEEDS).filter(k => D[k]).map(k => `<button class="chip" aria-label="Compost one ${SEEDS[k].name}" ${act('compost:' + k, coins < price || board.deck().length < 2)}>${img(k)}<b>${D[k]}</b></button>`).join('')}</div>`;
+  const D = counts(board.deck()), price = TUNE.trim + trims * TUNE.trimStep;
+  h += `<h3>Compost a seed <span>${`${price} coins, gone for good`}</span></h3><div class="chips">${Object.keys(SEEDS).filter(k => D[k]).map(k => `<button class="chip" aria-label="Compost one ${SEEDS[k].name}" ${act('compost:' + k, coins < price || board.deck().length < 2)}>${img(k)}<b>${D[k]}</b></button>`).join('')}</div>`;
   h += `<h3>The cart</h3><div class="stack">`;
   for (const k of s.stock) h += `<button class="row" ${act('relic:' + k, coins < RELICS[k].price || relics.length >= TUNE.relicSlots)}><span class="tg">${RELICS[k].g}</span><span><b>${RELICS[k].name}</b>${RELICS[k].text}</span><em>${RELICS[k].price}</em></button>`;
   if (s.stock.length && relics.length >= TUNE.relicSlots) h += `<p class="note">You carry ${TUNE.relicSlots} relics, which is all you can. Sell one to make room.</p>`;
@@ -323,7 +323,7 @@ function shopAct(a) {
   if (n === 'gift' && !s.giftDone) { relics.push(x); s.giftDone = x; voice('bell', SCALE[5], .6); }
   else if (n === 'packet' && s.packetDone === null) { s.packetDone = +x; plant(s.packets[+x]); }
   else if (n === 'skip') s.packetDone = -1;
-  else if (n === 'compost') { const c = s.freeCompost ? 0 : s.compostPrice; if (board.deck().length > 1 && spend(c)) { if (c) s.compostPrice++; s.freeCompost = false; const it = board.compost(x), v = it && it.id && itemViews.get(it.id); if (v) v.remove(); voice('thud', SCALE[4], .6); } }
+  else if (n === 'compost') { if (board.deck().length > 1 && spend(TUNE.trim + trims * TUNE.trimStep)) { trims++; board.compost(x); voice('thud', SCALE[4], .6); } }
   else if (n === 'relic' && s.stock.includes(x) && relics.length < TUNE.relicSlots && spend(RELICS[x].price)) { relics.push(x); s.stock.splice(s.stock.indexOf(x), 1); voice('bell', SCALE[5], .6); }
   else if (n === 'extra' && !s.extraSold && spend(TUNE.packetPrice)) { plant(s.extra); s.extraSold = true; }
   else if (n === 'reroll' && spend(s.reroll)) { s.reroll++; rollCart(); }
@@ -361,7 +361,7 @@ function loop(now) {
   let n = 0; while (acc >= STEP && n++ < 12) { physics(STEP); acc -= STEP; }
   for (const m of crown.children) m.rotation.z = Math.sin(clockT * .5 + m.userData.ph) * .02;
   if (!pointers.size && zoom > 1 && (zoomIdle += rdt) > 4) zoom = Math.max(1, zoom - rdt * .8);
-  placeCamera(); if (slash) slash.t -= rdt * 2.5;
+  if (showBy !== grownBy) { showBy = Math.min(grownBy, showBy + rdt * .5); fitCamera(); } placeCamera(); if (slash) slash.t -= rdt * 2.5;
   for (const v of [...branchViews.values()]) v.update(rdt, clockT);
   for (const v of itemViews.values()) if (v.state === 'hang') v.update(rdt, clockT);
   for (const p of plays) for (const v of p.views) if (v.state === 'ride' && v.flash > 0) { v.flash = Math.max(0, v.flash - rdt * 2.2); v.group.scale.setScalar(1 + .55 * v.flash); }

@@ -1,9 +1,9 @@
 /* ---------- RULES: pure game logic, no drawing. The balance bots in sim/v10.js run this same file. ---------- */
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const TUNE = {
-  start0: 12, draw: 4, branches: 5, most: 7, spots: 5, surge: 2,
-  prunes: 6, discards: 5, offering: [60, 90, 135, 190, 270, 380, 520, 690], offeringGrowth: 1.3,
-  start: { bellberry: 6, cherry: 5, orange: 5, pear: 3, lantern: 1 },
+  start0: 13, draw: 5, ripe: 5, branches: 5, most: 7, spots: 5, surge: 2,
+  prunes: 6, discards: 3, offering: [70, 110, 165, 240, 340, 470, 640, 850], offeringGrowth: 1.3,
+  start: { bellberry: 8, cherry: 7, orange: 7, pear: 4, lantern: 2 },
   basePay: 4, winterPay: 6, interestCap: 5, relicSlots: 5, packetPrice: 4, compostPrice: 3, rerollPrice: 2,
 };
 // fruit make the pattern; flowers change the score
@@ -19,22 +19,41 @@ const SEEDS = {
 };
 const FRUITS = ['bellberry', 'cherry', 'orange', 'pear'], FLOWERS = ['mistletoe', 'honey', 'lantern', 'orchid'];
 const RELICS = {
+  // one fruit
+  bramble:    { name: 'Bramble crown', g: 'Bc', price: 6, text: 'Each cut that scores 3 or more Bellberries makes them all worth 1 more, for good' },
   cherrybell: { name: 'Cherry bell', g: 'Cb', price: 6, text: '+2 mult each time a Cherry scores' },
-  fullmoon:   { name: 'Full moon', g: 'Fm', price: 6, text: 'If the cut wastes no fruit, its last flower triggers again' },
+  zest:       { name: 'Zest jar', g: 'Zj', price: 6, text: 'Each Orange that scores is worth 4 more than the one before it' },
+  ladder:     { name: 'Silver ladder', g: 'Sl', price: 6, text: 'Pears are worth double' },
+  // the pattern
   redribbon:  { name: 'Red ribbon', g: 'Rr', price: 6, text: 'Cherries and Oranges count as the same fruit' },
+  woven:      { name: 'Woven bough', g: 'Wo', price: 6, text: 'Three or more different fruit in a row start with double mult' },
+  fullmoon:   { name: 'Full moon', g: 'Fm', price: 6, text: 'If the cut wastes no fruit, its last flower triggers twice more' },
+  // knocks, and the branches they shake
+  windfall:   { name: 'Windfall bell', g: 'Wb', price: 6, text: 'Every knocked fruit adds 1 mult, matching or not' },
+  basket:     { name: 'Straw basket', g: 'Sb', price: 6, text: 'Knocked fruit add their value too' },
+  echo:       { name: 'Echoing bough', g: 'Eb', price: 6, text: '+3 mult for each branch that loses fruit to a knock' },
+  pollen:     { name: 'Pollen drift', g: 'Pd', price: 6, text: 'Flowers on a branch that loses fruit to a knock act as well, and stay on the tree' },
+  graft:      { name: 'Graft knot', g: 'Gk', price: 5, text: 'Where fruit is knocked loose, a ripe copy of the fruit that hit it grows' },
+  bark:       { name: 'Old bark', g: 'Ob', price: 6, text: 'Gains +1 mult for good whenever a cut knocks 5 or more fruit loose' },
+  // patience
+  crown:      { name: 'Heavy crown', g: 'Hc', price: 6, text: '+1 mult for every 3 ripe fruit still hanging after a cut' },
+  glove:      { name: "Picker's glove", g: 'Pg', price: 5, text: 'Each discard adds 5 mult to your next cut' },
+  roots:      { name: 'Deep roots', g: 'Dr', price: 5, text: 'After you let it grow, your next cut has triple mult' },
 };
 const offeringFor = s => { const o = TUNE.offering; return s <= o.length ? o[s - 1] : Math.round(o[o.length - 1] * Math.pow(TUNE.offeringGrowth, s - o.length) / 10) * 10; };
 
 /* A chain: the ripe things a cut brings down, in order from the cut to the tip.
    The best pattern (neighbouring fruit all alike, or all different) sets the starting mult and is the only fruit that scores. */
+const worth = (k, rel) => (SEEDS[k].value || 0) * (k === 'pear' && rel.has('ladder') ? 2 : 1) + (k === 'bellberry' && rel.has('bramble') && rel.mem ? rel.mem.berry : 0);
 function runChain(kinds, on, relics) {
   // what each flower acts as; an orchid copies the flower before it
   const act = []; let before = null;
   kinds.forEach((k, i) => { if (SEEDS[k].fruit) return; act[i] = k === 'orchid' ? before : k; before = act[i]; });
-  const steps = []; let value = 0, mult = on.size, scored = 0;
+  const medley = new Set([...on].map(i => kinds[i])).size === on.size, start = on.size * (relics.has('woven') && medley && on.size > 2 ? 2 : 1);
+  const steps = []; let value = 0, mult = start, scored = 0, oranges = 0, lastFruit = null;
   const push = (i, type, tag) => steps.push({ i, type, tag, value, mult, as: act[i] });
   const score = i => {
-    value += SEEDS[kinds[i]].value; scored++; push(i, 'fruit');
+    value += worth(kinds[i], relics) + (kinds[i] === 'orange' && relics.has('zest') ? 4 * oranges++ : 0); scored++; lastFruit = kinds[i]; push(i, 'fruit');
     if (relics.has('cherrybell') && kinds[i] === 'cherry') { mult += 2; push(i, 'relic', 'cherrybell'); }
   };
   const flower = i => {
@@ -48,12 +67,12 @@ function runChain(kinds, on, relics) {
     else { if (act[i] !== 'mistletoe') flower(i); if (act[i]) last = i; }
   });
   const fruitCount = kinds.filter(k => SEEDS[k].fruit).length;
-  if (relics.has('fullmoon') && last >= 0 && on.size && on.size === fruitCount) { push(last, 'relic', 'fullmoon'); flower(last); }
-  return { steps, value, mult, total: value * mult, on, wasted: fruitCount - on.size };
+  if (relics.has('fullmoon') && last >= 0 && on.size && on.size === fruitCount) for (let n = 0; n < 2; n++) { push(last, 'relic', 'fullmoon'); flower(last); }
+  return { steps, start, scored, lastFruit, value, mult, total: value * mult, on, wasted: fruitCount - on.size };
 }
 function scoreCut(kinds, relics = new Set()) {
   const fr = []; kinds.forEach((k, i) => { if (SEEDS[k].fruit) fr.push(i); });
-  if (!fr.length) return { steps: [], value: 0, mult: 0, total: 0, on: new Set(), wasted: 0, name: '' };
+  if (!fr.length) return { steps: [], start: 0, scored: 0, value: 0, mult: 0, total: 0, on: new Set(), wasted: 0, name: '' };
   const kin = k => relics.has('redribbon') && k === 'orange' ? 'cherry' : k;
   let best = null;
   for (let a = 0; a < fr.length; a++) for (let b = a; b < fr.length; b++) {
@@ -104,18 +123,18 @@ class Shape {
 }
 const pointOn = (b, s) => { const f = Math.max(0, Math.min(b.pts.length - 1.001, s / STEPL)), i = Math.floor(f), t = f - i, p = b.pts[i], q = b.pts[i + 1]; return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; };
 const fruitAt = (b, i, k) => { const p = pointOn(b, spotS(i)), z = SIZE[k]; return [p[0], p[1] - z.stem - z.r - .02]; };
-/* Knocks: a falling fruit drops straight down and knocks loose the first ripe fruit it meets on another branch. One each:
-   knocked fruit do not knock in turn, so a cut can never clear the tree. Worked out at the cut, so the preview is exact. */
+/* Knocks: a falling fruit drops straight down and knocks loose every ripe fruit in its way on other branches, and those knock in turn.
+   Worked out at the cut, so the preview is exact. Every spot knocked bare buds again, so a cascade refuels the tree. */
 function knocks(drops, hanging, relics) {
-  const kin = k => relics.has('redribbon') && k === 'orange' ? 'cherry' : k, met = new Map();
-  for (const f of drops) { let t = null; for (const h of hanging) if (h.it.b !== f.it.b && f.y > h.y + .05 && Math.abs(f.x - h.x) < (SIZE[f.k].w + SIZE[h.k].w) * .85 && (!t || h.y > t.y)) t = h; if (t) met.set(t, [...(met.get(t) || []), f]); }
+  const kin = k => relics.has('redribbon') && k === 'orange' ? 'cherry' : k, met = new Map(), q = [...drops];
+  while (q.length) { const f = q.shift(); for (const h of hanging) if (h.it.b !== f.it.b && f.y > h.y + .05 && Math.abs(f.x - h.x) < (SIZE[f.k].w + SIZE[h.k].w) * .85) { if (!met.has(h)) { met.set(h, []); q.push(h); } met.get(h).push(f); } }
   return [...met].map(([hit, by]) => { const m = by.find(f => kin(f.k) === kin(hit.k)); return { hit, all: by, by: m || by[0], match: !!m }; });
 }
 
 /* The board: a few branches, each with up to five spots, fed from one shuffled satchel. */
 class Board {
   constructor(seed, deck) {
-    this.R = mulberry32(seed); this.id = 0; this.branches = []; this.pile = []; this.shape = new Shape(this.R);
+    this.R = mulberry32(seed); this.id = 0; this.branches = []; this.pile = []; this.mem = { berry: 0, bark: 0, picks: 0, waited: 0 }; this.shape = new Shape(this.R);
     this.bag = this.shuffle([...deck]);
     while (this.branches.length < TUNE.branches) this.sprout(3 + this.int(3));
     this.fill(TUNE.start0, this.branches, true);
@@ -123,17 +142,17 @@ class Board {
   int(n) { return Math.floor(this.R() * n); }
   shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = this.int(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   items() { return this.branches.flatMap(b => b.spots.filter(Boolean)); }
-  deck() { return [...this.items().map(i => i.k), ...this.bag, ...this.pile]; }
+  deck() { return [...this.items().filter(i => !i.copy).map(i => i.k), ...this.bag, ...this.pile]; }
   add(k) { this.bag.splice(this.int(this.bag.length + 1), 0, k); }
   // take one seed of this kind out for good: from the satchel or pile first, else off the tree
   compost(k) {
     if (this.deck().length <= 1) return null;
     for (const a of [this.bag, this.pile]) { const i = a.indexOf(k); if (i >= 0) { a.splice(i, 1); return { k }; } }
-    const it = this.items().find(i => i.k === k); if (it) this.lift(it); return it || null;
+    const it = this.items().find(i => i.k === k && !i.copy); if (it) this.lift(it); return it || null;
   }
   draw() { if (!this.bag.length) { this.bag = this.shuffle(this.pile); this.pile = []; } return this.bag.pop(); }
   sprout(len) {
-    const b = { id: ++this.id, len, spots: Array(TUNE.spots).fill(null), rest: Array(TUNE.spots).fill(0) };
+    const b = { id: ++this.id, len, spots: Array(TUNE.spots).fill(null), rest: Array(TUNE.spots).fill(0), bare: [] };
     this.shape.grow(b, this.branches); b.len = Math.min(len, b.max); this.branches.push(b); return b;
   }
   gaps(b) { const g = []; for (let i = 0; i < b.len; i++) if (!b.spots[i] && !b.rest[i]) g.push(i); return g; }
@@ -149,7 +168,8 @@ class Board {
   }
   wither(b) { const i = this.branches.indexOf(b); if (i >= 0) this.branches.splice(i, 1); b.gone = true; }
   lift(it) { const i = it.b.spots.indexOf(it); if (i >= 0) it.b.spots[i] = null; return i; }
-  lose(it) { if (this.lift(it) >= 0) this.pile.push(it.k); }                       // knocked loose: back to the pile
+  lose(it) { if (this.lift(it) >= 0) this.back(it); }
+  back(it) { if (!it.copy) this.pile.push(it.k); }                                  // a grafted copy is not a seed you own
   beyond(b, from) { return b.spots.slice(from).filter(Boolean); }
   cut(b, from) {
     const got = this.beyond(b, from); for (const it of got) this.lose(it);
@@ -157,20 +177,47 @@ class Board {
     if (!b.spots.some(Boolean)) this.wither(b);
     return got;
   }
-  // a discard leaves a gap, so its neighbours now sit side by side; nothing buds there this turn
-  discard(it) { const b = it.b, i = this.lift(it); b.rest[i] = 1; this.pile.push(it.k); }
+  // a discard is picked by hand: it knocks nothing and leaves a gap, so its neighbours now sit side by side; nothing buds there this turn
+  discard(it) { const b = it.b, i = this.lift(it); b.rest[i] = 1; this.back(it); this.mem.picks++; }
   hanging(skip = []) { return this.branches.flatMap(b => b.spots.map((it, i) => { if (!it || !it.ripe || !SEEDS[it.k].fruit || skip.includes(it)) return null; const [x, y] = fruitAt(b, i, it.k); return { it, k: it.k, x, y }; }).filter(Boolean)); }
   // what would be knocked loose if these fell
   hits(items, relics) { const all = this.hanging(), d = all.filter(h => items.includes(h.it)); return knocks(d, all.filter(h => !items.includes(h.it)), relics); }
-  // a turn passes after every cut, discard or wait: buds ripen, two branches flourish, and a set number of seeds are drawn
-  breathe() {
+  /* Everything a cut is worth: its chain, then what it knocks loose, then relics that look at the whole cut. Changes nothing. */
+  play(items, relics) {
+    relics.mem = this.mem; const M = this.mem, res = scoreCut(items.map(i => i.k), relics), hits = this.hits(items, relics), after = [];
+    const adds = h => h.match || relics.has('windfall') ? 1 : 0, vals = h => relics.has('basket') ? worth(h.hit.k, relics) : 0;
+    let value = res.value + hits.reduce((a, h) => a + vals(h), 0), mult = res.mult + hits.reduce((a, h) => a + adds(h), 0);
+    const step = (tag, say, more) => after.push({ tag, say, value, mult, ...more });
+    const plus = (tag, n) => { if (relics.has(tag) && n) { mult += n; step(tag, '+' + n + ' mult'); } };
+    if (res.on.size) {
+      const shaken = [...new Set(hits.map(h => h.hit.it.b))], loose = new Set([...items, ...hits.map(h => h.hit.it)]);
+      plus('bark', M.bark + (hits.length > 4 ? 1 : 0)); plus('crown', Math.floor(this.hanging().filter(h => !loose.has(h.it)).length / 3)); plus('glove', M.picks * 5); plus('echo', shaken.length * 3);
+      if (relics.has('pollen')) for (const b of shaken) { let act = null; for (const it of b.spots) { if (!it || !it.ripe || SEEDS[it.k].fruit) continue; if (it.k !== 'orchid') act = it.k;
+        if (act === 'lantern') { mult *= 2; step('pollen', SEEDS[it.k].name + ' ×2', { it }); } else if (act === 'honey') { mult += res.scored; step('pollen', SEEDS[it.k].name + ' +' + res.scored, { it }); } else if (act === 'mistletoe') { value += worth(res.lastFruit, relics); step('pollen', SEEDS[it.k].name + ' scores the last fruit again', { it }); } } }
+      if (relics.has('roots') && M.waited) { mult *= 3; step('roots', '×3 mult'); }
+    }
+    return { items, res, hits, after, adds, vals, value, mult, total: value * mult };
+  }
+  // make a played cut real: knocked fruit leave, and the lasting relics grow
+  settle(out, relics) {
+    for (const h of out.hits) { const it = h.hit.it, b = it.b, i = this.lift(it); if (i >= 0) { b.bare.push({ i, k: h.by.k }); this.back(it); } }
+    const M = this.mem; if (!out.res.on.size) return; M.picks = M.waited = 0;
+    if (relics.has('bark') && out.hits.length > 4) M.bark++;
+    if (relics.has('bramble') && [...out.res.on].filter(i => out.items[i].k === 'bellberry').length > 2) M.berry++;
+  }
+  // a turn passes after every cut, discard or wait: buds ripen, two branches flourish, knocked spots bud again, and a set number of seeds are drawn
+  breathe(relics = new Set()) {
     for (const it of this.items()) it.ripe = true;
     while (this.branches.length < TUNE.branches) this.sprout(2);
+    for (const b of this.branches) { for (const { i, k: by } of b.bare) if (i < b.len && !b.spots[i]) { const copy = relics.has('graft'), k = copy ? by : this.draw(); if (k) b.spots[i] = { id: ++this.id, k, ripe: copy, copy, b }; } b.bare = []; }
     const grow = this.shuffle(this.branches.filter(b => b.len < b.max || this.gaps(b).length)).slice(0, TUNE.surge);
     for (const b of grow) b.len = Math.min(b.max, b.len + 1 + this.int(2));
     this.fill(TUNE.draw, grow, false);
     for (const b of this.branches) b.rest = b.rest.map(n => Math.max(0, n - 1));
+    // never leave a turn with nothing to do
+    const ripe = this.items().filter(i => i.ripe).length, buds = this.shuffle(this.items().filter(i => !i.ripe)); for (const it of buds.slice(0, Math.max(0, TUNE.ripe - ripe))) it.ripe = true;
   }
+  wait() { this.mem.waited = 1; }
   // a season opens with everything ripe, and never on a bare tree
   newSeason() { for (const it of this.items()) it.ripe = true; while (this.branches.length < TUNE.branches) this.sprout(3); this.fill(TUNE.start0 - this.items().length, this.branches, true); }
 }

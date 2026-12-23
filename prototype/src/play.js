@@ -11,15 +11,15 @@ const ripeBeyond = (b, from) => b.spots.slice(from).filter(i => i && i.ripe);
 function performCut(aim) {
   if (!aim || phase !== 'play' || prunesLeft <= 0 || cutting()) return false;
   const { bv, from } = aim, b = bv.b, s = b.spots.slice(0, from).some(Boolean) ? aim.s : .1;        // nothing left behind the cut: the whole branch comes down
-  const hits = board.hits(ripeBeyond(b, from), relicSet()), all = b.spots.slice(from).filter(Boolean).map(i => itemViews.get(i.id)), views = ripeBeyond(b, from).map(i => itemViews.get(i.id)), res = scoreCut(views.map(v => v.k), relicSet());
+  const out = board.play(ripeBeyond(b, from), relicSet()), all = b.spots.slice(from).filter(Boolean).map(i => itemViews.get(i.id)), views = ripeBeyond(b, from).map(i => itemViews.get(i.id)), res = out.res;
   prunesLeft--; board.cut(b, from);
   const c = bv.at(s), g = new THREE.Group(); g.position.copy(c); world.add(g);
   const pts = bv.slice(s, Math.max(s + .08, bv.grown)).map(p => p.sub(c)), geo = tubeGeo(pts, bv.radii(pts.length, s), 8);
   g.add(withOutline(new THREE.Mesh(geo, BARK), OUT_WOOD));
   for (const p of [...bv.pads]) if (p.userData.s > s) { bv.pads.splice(bv.pads.indexOf(p), 1); bv.g.remove(p); if (p.userData.k > .1) { p.position.sub(c); g.add(p); } }
   const ghost = { group: g, vel: new V3(0, .1, 0), ang: -bv.side * .03, ride: true, t: 0, tip: pts[pts.length - 1].clone() }; ghosts.push(ghost);
-  const play = { cut: true, views, res, value: 0, mult: views.length ? res.mult && res.on.size : 0, knocks: 0, i: 0, wait: .3, ghost, members: new Set(), done: false, end: {}, name: res.name };
-  res.steps.forEach((st, n) => play.end[st.i] = n); assignHits(play, hits);
+  const play = { cut: true, out, views, res, value: 0, mult: res.start, knocks: 0, extra: 0, j: 0, i: 0, wait: .3, ghost, members: new Set(), done: false, end: {}, name: res.name };
+  res.steps.forEach((st, n) => play.end[st.i] = n); assignHits(play, out); board.settle(out, relicSet());
   for (const v of all) { v.state = 'ride'; v.ghost = ghost; v.play = play; treeG.remove(v.group); v.group.position.sub(c); g.add(v.group); }
   for (const v of all) if (!views.includes(v)) { emitBits(v.pos, 2, petalMat(v.L.color), .1); v.remove(); }        // buds go back unopened
   views.forEach((v, i) => { if (v.fruit && !res.on.has(i)) { v.skin(WASTE); release(v, play); v.waste = true; } });
@@ -31,7 +31,7 @@ function performCut(aim) {
 }
 const WASTE = toon({ color: 0x9a93a4, emissive: 0x2a2436 });
 // what falls on what is settled at the cut: each faller carries the list of fruit it will knock
-function assignHits(play, hits) { for (const h of hits) for (const f of h.all) { const a = itemViews.get(f.it.id), b = itemViews.get(h.hit.it.id); if (a && b) (a.hits = a.hits || []).push({ v: b, match: h.match }); } for (const h of hits) { const b = itemViews.get(h.hit.it.id); if (b) { board.lose(h.hit.it); b.doomed = true; b.play = play; play.members.add(b); } } }
+function assignHits(play, out) { for (const h of out.hits) { const b = itemViews.get(h.hit.it.id), info = { v: b, match: h.match, adds: out.adds(h), val: out.vals(h) }; if (!b) continue; for (const f of h.all) { const a = itemViews.get(f.it.id); if (a) (a.hits = a.hits || []).push({ ...info }); } b.doomed = true; b.play = play; play.members.add(b); } }
 function release(v, play) {
   if (v.state === 'ride') { const g = v.ghost.group; v.pos.set(0, v.off, .03).add(v.group.position).applyQuaternion(g.quaternion).add(g.position); g.remove(v.group); v.vel.set(0, -.2, 0); }
   else { treeG.remove(v.group); v.vel.set(0, -.3, 0); }
@@ -56,11 +56,16 @@ function updatePlays(rdt) {
     if (p.cut && p.i < p.res.steps.length) { p.wait -= rdt; if (p.wait <= 0) { stepChain(p); p.wait += STEP_T * (p.res.steps[p.i - 1].type === 'fruit' ? 1 : 2) * (rush ? .45 : 1); if (p.wait < 0) p.wait = 0; } continue; }
     if (p.ghost && p.ghost.ride) { p.ghost.ride = false; for (const v of p.views) if (v.state === 'ride') { emitBits(worldPos(v), 6, petalMat(v.L.petal), .2, .6); v.remove(); } }   // flowers that did nothing still scatter
     if ([...p.members].some(v => !v.landed)) continue;
+    if (p.cut && p.j < p.out.after.length) {                   // relics that look at the whole cut speak last
+      if ((p.wait -= rdt) > 0) continue; p.wait = STEP_T * 2.4 * (rush ? .45 : 1); const st = p.out.after[p.j++], v = st.it && itemViews.get(st.it.id), n = (p.i || 0) + p.j; p.value = st.value; p.mult = st.mult; p.knocks = p.extra = 0;
+      pulseRelic(st.tag); $('chWhy').innerHTML = `<b>${RELICS[st.tag].name}</b> ${st.say}`; $('chWhy').dataset.keep = '1'; bump($('chWhy')); if (v) { emitBits(v.pos, 9, petalMat(v.L.petal), .16, 1); emitMotes(v.pos, v.L.petal, 12, 1.4); v.flash = 1; }
+      voice('celesta', RISE(n), .7); voice('bell', RISE(n) - 12, .45); heat = Math.max(heat, clamp(Math.log2(Math.max(1, p.mult)) / 7, 0, 1)); showChain(p, true); continue;
+    }
     if ((p.tail = (p.tail === undefined ? (p.cut ? .25 : .05) : p.tail) - rdt) > 0) continue;
     finishPlay(p);
   }
 }
-const playTotal = p => p.value * (p.mult + p.knocks);
+const playTotal = p => p.cut ? p.out.total : p.value * p.mult;
 function finishPlay(p) {
   plays.splice(plays.indexOf(p), 1); const total = playTotal(p);
   if (total > 0) {
@@ -70,18 +75,17 @@ function finishPlay(p) {
     if (share > .25 && p.cut) { slowPulse = .5; heat = 1; ch.arp.forEach((m, i) => voice('piano', m, .5, AC ? AC.currentTime + i * .07 : 0)); for (let i = 0; i < 26; i++) emitBits(new V3((fxRand() - .5) * 3, 4 + fxRand() * 2.6, .5), 1, petalMat([0xffd6e8, 0xfff0b8, 0xffffff][i % 3]), .3); }
     if (share > .6 && p.cut) { voice('thud', ch.pad[0], 1); ch.pad.forEach(m => voice('bell', m + 12, .5)); }
   } else hideChain();
-  if (p.cut) { board.breathe(); sync(); }
+  if (p.cut) { board.breathe(relicSet()); sync(); }
   updateHud();
   if (plays.length || phase !== 'play') return;
   if (harvest >= offering) seasonWon(); else if (prunesLeft <= 0) gameOver();
 }
 function discard(v) {
-  if (phase !== 'play') return;
+  if (phase !== 'play' || cutting()) return;
   if (discardsLeft <= 0) { toast('No discards left this season'); return; }
   discardsLeft--; endAim();
   const play = { cut: false, views: [v], value: SEEDS[v.k].value || 0, mult: 1, knocks: 0, members: new Set(), res: { steps: [] }, i: 0 }; plays.push(play);
-  if (v.fruit) assignHits(play, board.hits([v.it], relicSet()));
-  board.discard(v.it); board.breathe(); if (v.fruit) release(v, play); else { emitBits(v.pos, 14, petalMat(v.L.petal), .2, 1); v.remove(); }
+  board.discard(v.it); board.breathe(relicSet()); if (v.fruit) { release(v, play); v.state = 'pick'; v.from = v.pos.clone(); emitMotes(v.pos, v.L.color, 8); } else { emitBits(v.pos, 14, petalMat(v.L.petal), .2, 1); v.remove(); }
   voice(v.L.voice || 'chime', SCALE[CHORDS[chordIdx].start + 2], .5); sync(); updateHud();
 }
 // let a turn pass: it costs a cut, and the tree grows and draws
@@ -89,7 +93,7 @@ let sureWait = 0;
 function waitTurn() {
   if (phase !== 'play' || cutting() || prunesLeft <= 0) return;
   if (prunesLeft === 1 && performance.now() - sureWait > 4000) { sureWait = performance.now(); toast('This is your last cut. Tap again to let it go'); return; }
-  prunesLeft--; endAim(); board.breathe(); sync(); updateHud(); [0, 2, 4].forEach((n, i) => voice('chime', SCALE[CHORDS[chordIdx].start + n], .5, AC ? AC.currentTime + i * .1 : 0));
+  prunesLeft--; endAim(); board.wait(); board.breathe(relicSet()); sync(); updateHud(); [0, 2, 4].forEach((n, i) => voice('chime', SCALE[CHORDS[chordIdx].start + n], .5, AC ? AC.currentTime + i * .1 : 0));
   for (const it of board.items()) if (!it.ripe) { const w = itemViews.get(it.id); if (w) emitMotes(w.pos, w.L.color, 5, .6); }
   if (!plays.length && prunesLeft <= 0) gameOver();
 }
@@ -104,7 +108,8 @@ function physics(dt) {
     if (f.hits && !f.landed) for (const h of [...f.hits]) {
       const v = h.v, p = f.play; if (f.pos.y > v.pos.y + (f.r + v.r) * .8) continue; f.hits.splice(f.hits.indexOf(h), 1); if (v.state !== 'hang') continue;
       release(v, p); v.vel.set(0, Math.min(-.5, f.vel.y * .5), 0); v.knocked = true; f.vel.y *= .45; f.flash = v.flash = 1; slowPulse = Math.max(slowPulse, .22);
-      if (h.match) { p.knocks++; if (p.value) showChain(p, true); emitMotes(v.pos, 0xffe08a, 16, 1.3); voice('bell', RISE((p.i || 0) + p.knocks), .7); voice('piano', RISE((p.i || 0) + p.knocks) - 12, .4); } else { emitMotes(v.pos, 0xffffff, 5); voice('kalimba', RISE(p.i || 0), .45); }
+      p.knocks += h.adds; p.extra += h.val; if ((h.adds || h.val) && p.value) showChain(p, !!h.adds);
+      if (h.match) {  emitMotes(v.pos, 0xffe08a, 16, 1.3); voice('bell', RISE((p.i || 0) + p.knocks), .7); voice('piano', RISE((p.i || 0) + p.knocks) - 12, .4); } else { emitMotes(v.pos, 0xffffff, 5); voice('kalimba', RISE(p.i || 0), .45); }
     }
     if (f.pos.y < f.r) { f.pos.y = f.r; if (!f.landed) { f.landed = true; emitMotes(f.pos, f.waste || f.knocked ? 0x9a90a8 : f.L.color, f.waste || f.knocked ? 3 : 12); voice(f.waste ? 'thud' : f.L.voice, SCALE[CHORDS[chordIdx].start + (falling.indexOf(f) % 3)], .3); } f.vel.x += (fxRand() - .5) * 1.4; f.vel.z += fxRand() * .5; if (f.vel.y < -1.2) f.vel.y *= -.25; else f.vel.y = 0; f.vel.x *= 1 - 3 * dt; f.vel.z *= 1 - 3 * dt; }
   }
@@ -114,11 +119,14 @@ function physics(dt) {
     const rel = _w.copy(a.vel).sub(b.vel).dot(_n); if (rel > 0) { const j2 = 1.2 * rel / (1 / a.L.mass + 1 / b.L.mass); a.vel.addScaledVector(_n, -j2 / a.L.mass); b.vel.addScaledVector(_n, j2 / b.L.mass); }
   }
 }
+const jarSpot = () => { const p = new V3(40 / W() * 2 - 1, 1 - 60 / H() * 2, .5).unproject(camera).sub(camera.position); return p.multiplyScalar((1.2 - camera.position.z) / p.z).add(camera.position); };
 function updateFalling(dt, rdt) {
   for (const f of [...falling]) {
     f.life += rdt; f.group.position.copy(f.pos); f.group.rotation.z -= f.vel.x * dt * 3; f.group.rotation.x += f.vel.z * dt * 3;
     if (f.flash > 0) { f.flash -= rdt * 1.5; if (!f.waste) f.skin(f.flash > .05 ? f.L.hi : f.L.mat); }
-    if (f.state === 'fall') { if (f.landed && f.vel.lengthSq() < .06) f.rest += rdt; if (f.rest > .4 || f.life > 7) { f.landed = true; f.state = 'melt'; f.life = 0; } }
+    if (f.state === 'pick') {                                    // picked by hand: it sails up into the jar and touches nothing
+      const k = smooth(clamp(f.life / .6, 0, 1)), to = jarSpot(); f.pos.lerpVectors(f.from, to, k); f.pos.y += Math.sin(k * Math.PI) * .5; f.pos.z = lerp(f.from.z, 1.2, k); f.group.position.copy(f.pos); f.group.scale.setScalar(1 - .6 * k); if (f.life >= .6) { f.landed = true; f.state = 'melt'; f.life = .3; f.group.visible = false; }
+    } else if (f.state === 'fall') { if (f.landed && f.vel.lengthSq() < .06) f.rest += rdt; if (f.rest > .4 || f.life > 7) { f.landed = true; f.state = 'melt'; f.life = 0; } }
     else { const k = clamp(f.life / .5, 0, 1); f.group.scale.setScalar(Math.max(.001, 1 - k)); if (k >= 1) { world.remove(f.group); falling.splice(falling.indexOf(f), 1); } }
   }
   for (const g of [...ghosts]) {
@@ -139,7 +147,7 @@ function aimFor(bv, s) {                                       // what a cut her
   const b = bv.b; let last = -1; b.spots.forEach((x, i) => { if (x) last = i; }); if (bv.b.gone || last < 0 || spotS(last) < s) return null;
   s = Math.max(.16, s); let from = 0; while (from < last && spotS(from) < s) from++;
   const A = toScreen(bv.at(Math.max(0, s - .06))), B = toScreen(bv.at(s + .06)), C = toScreen(bv.at(s)), items = ripeBeyond(b, from);
-  return { bv, s, from, x: C.x, y: C.y, dir: Math.atan2(B.y - A.y, B.x - A.x), items, res: scoreCut(items.map(i => i.k), relicSet()) };
+  return { bv, s, from, x: C.x, y: C.y, dir: Math.atan2(B.y - A.y, B.x - A.x), items, out: board.play(items, relicSet()), get res() { return this.out.res; } };
 }
 // where the segment p-q crosses a branch; the earliest crossing along the swipe wins
 function crossing(p, q) {
@@ -165,7 +173,7 @@ function setAim(a) {
   clearLit(); aim = a; if (!a) return;
   const used = new Set(a.res.steps.map(s => s.i));
   a.items.forEach((it, i) => { const v = itemViews.get(it.id); if (!v) return; lit.push(v); const on = used.has(i) || a.res.on.has(i); v.skin(on ? v.L.hi : v.fruit ? WASTE : v.L.mat); if (on) v.group.scale.setScalar(1.1); });
-  a.hits = board.hits(a.items, relicSet()).map(h => ({ v: itemViews.get(h.hit.it.id), by: itemViews.get(h.by.it.id), match: h.match })).filter(h => h.v && h.by);
+  a.hits = a.out.hits.map(h => ({ v: itemViews.get(h.hit.it.id), by: itemViews.get(h.by.it.id), match: h.match })).filter(h => h.v && h.by);
   for (const h of a.hits) setDim(h.v.group, false);            // fruit it would knock loose stays bright
 }
 function endAim() { if (!aim && !lit.length) return; clearLit(); aim = null; dimOthers(null); }
@@ -227,8 +235,9 @@ const links = [];
 function explain(st, was, v) {
   const el = $('chWhy'); if (st.type === 'fruit') { if (!el.dataset.keep) el.textContent = ''; return; }
   const up = Math.round(st.mult - was), eff = st.as === 'lantern' ? '×2' : st.as === 'honey' ? `+${up} for ${up} scored` : 'scores it again';
-  el.innerHTML = st.type === 'relic' ? `<b>${RELICS[st.tag].name}</b> ${st.tag === 'cherrybell' ? '+2' : 'last flower again'}` : `${img(v.k)}<b>${SEEDS[v.k].name}</b> ${v.k === 'orchid' ? 'copies ' + SEEDS[st.as].name + ', ' : ''}${eff}`; el.dataset.keep = '1'; bump(el);
+  el.innerHTML = st.type === 'relic' ? `<b>${RELICS[st.tag].name}</b> ${st.tag === 'cherrybell' ? '+2 mult' : 'last flower again'}` : `${img(v.k)}<b>${SEEDS[v.k].name}</b> ${v.k === 'orchid' ? 'copies ' + SEEDS[st.as].name + ', ' : ''}${eff}`; el.dataset.keep = '1'; bump(el);
 }
+const relicText = k => { const M = board.mem, now = k === 'bramble' && M.berry ? `Now +${M.berry}.` : k === 'bark' && M.bark ? `Now +${M.bark} mult.` : k === 'glove' && M.picks ? `Next cut +${M.picks * 5} mult.` : k === 'roots' && M.waited ? 'Ready for the next cut.' : ''; return RELICS[k].text + (now ? `. <b class="now">${now}</b>` : ''); };
 const about = k => `${img(k)}<span><b>${SEEDS[k].name}</b>${SEEDS[k].text || 'Worth ' + SEEDS[k].value}</span>`;
 function showAbout(v) { const t = $('about'); if (!v) { t.classList.remove('on'); t.dataset.k = ''; return; } if (t.dataset.k !== v.k) { t.innerHTML = about(v.k); t.dataset.k = v.k; } t.classList.add('on'); }
 function itemNear(pt, max) { let best = max, f = null; const q = {}; for (const v of itemViews.values()) if (v.state === 'hang' && !v.doomed) { toScreen(v.ripe > .5 ? v.pos : v.group.position, q); const d = Math.hypot(q.x - pt.x, q.y - pt.y); if (d < best) { best = d; f = v; } } return f; }
@@ -236,7 +245,7 @@ function itemNear(pt, max) { let best = max, f = null; const q = {}; for (const 
 /* ---------- readouts ---------- */
 let heat = 0, chainTimer = null;
 const bump = el => { if (el.animate) el.animate([{ transform: 'scale(1.35)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' }); };
-function showChain(p, multChanged) { clearTimeout(chainTimer); $('chain').className = 'on'; $('chVal').textContent = fmt(p.value); $('chX').textContent = '×'; $('chMult').textContent = fmt(p.mult + p.knocks); bump($(multChanged ? 'chMult' : 'chVal')); }
+function showChain(p, multChanged) { clearTimeout(chainTimer); $('chain').className = 'on'; $('chVal').textContent = fmt(p.value + (p.extra || 0)); $('chX').textContent = '×'; $('chMult').textContent = fmt(p.mult + p.knocks); bump($(multChanged ? 'chMult' : 'chVal')); }
 function showTotal(n) { clearTimeout(chainTimer); $('chain').className = 'on total'; $('chWhy').textContent = ''; $('chWhy').dataset.keep = ''; $('chVal').textContent = '+' + fmt(n); $('chX').textContent = ''; $('chMult').textContent = ''; bump($('chVal')); chainTimer = setTimeout(hideChain, 1500); }
 function hideChain() { $('chain').className = ''; $('chWhy').textContent = ''; $('chWhy').dataset.keep = ''; }
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
@@ -250,7 +259,7 @@ function updateHud() {
 }
 function updateJar(dt) { shownHarvest += (harvest - shownHarvest) * Math.min(1, dt * 5); if (Math.abs(harvest - shownHarvest) < .6) shownHarvest = harvest; const t = `${fmt(shownHarvest)} / ${fmt(offering)}`; if ($('coinText').textContent !== t) { $('coinText').textContent = t; const f = clamp(shownHarvest / offering, 0, 1); $('jarFill').setAttribute('y', 36 - 30 * f); $('jarFill').setAttribute('height', 30 * f); } heat = Math.max(0, heat - dt * (cutting() ? .12 : .6)); $('glow').style.opacity = (heat * .85).toFixed(3); }
 let tipTimer = null;
-$('relics').addEventListener('pointerdown', e => { const t = e.target.closest('[data-relic]'); if (!t) return; e.stopPropagation(); const k = t.dataset.relic, tip = $('tip'), r = t.getBoundingClientRect(); tip.innerHTML = `<b>${RELICS[k].name}</b>${RELICS[k].text}`; tip.style.left = clamp(r.left - 120, 12, W() - 230) + 'px'; tip.style.top = r.bottom + 8 + 'px'; tip.classList.add('on'); });
+$('relics').addEventListener('pointerdown', e => { const t = e.target.closest('[data-relic]'); if (!t) return; e.stopPropagation(); const k = t.dataset.relic, tip = $('tip'), r = t.getBoundingClientRect(); tip.innerHTML = `<b>${RELICS[k].name}</b>${relicText(k)}`; tip.style.left = clamp(r.left - 120, 12, W() - 230) + 'px'; tip.style.top = r.bottom + 8 + 'px'; tip.classList.add('on'); });
 for (const ev of ['pointerup', 'pointercancel']) window.addEventListener(ev, () => $('tip').classList.remove('on'));
 
 /* ---------- pictures of the seeds for the satchel and the cart ---------- */
@@ -281,10 +290,11 @@ function seasonWon() {
 const rnd = () => shop.R();
 function openShop(pay) {
   const R = mulberry32(runSeed + season * 977); shop = { R, pay, packets: ['orchard', 'mixed', 'wild'].map(t => rollPacket(t, R)), packetDone: null, gift: null, giftDone: false, freeCompost: true, compostPrice: TUNE.compostPrice, reroll: TUNE.rerollPrice };
-  const left = Object.keys(RELICS).filter(k => !relics.includes(k)); if (season % 4 === 1 && left.length && relics.length < TUNE.relicSlots) shop.gift = left.slice(0, 3);
+  const left = Object.keys(RELICS).filter(k => !relics.includes(k)); if (season % 4 === 1 && left.length && relics.length < TUNE.relicSlots) shop.gift = pickRelics(3);
   rollCart(); phase = 'shop'; renderShop(); $('shop').classList.add('on'); $('shop').scrollTop = 0;
 }
-function rollCart() { const left = Object.keys(RELICS).filter(k => !relics.includes(k)); shop.relic = left.length ? left[Math.floor(rnd() * left.length)] : null; shop.extra = rollPacket(['orchard', 'mixed', 'wild'][Math.floor(rnd() * 3)], shop.R); shop.extraSold = false; }
+const pickRelics = (n, not = []) => { const left = Object.keys(RELICS).filter(k => !relics.includes(k) && !not.includes(k)), out = []; while (out.length < n && left.length) out.push(...left.splice(Math.floor(rnd() * left.length), 1)); return out; };
+function rollCart() { shop.stock = pickRelics(2, shop.gift || []); shop.extra = rollPacket(['orchard', 'mixed', 'wild'][Math.floor(rnd() * 3)], shop.R); shop.extraSold = false; }
 function closeShop() { $('shop').classList.remove('on'); shop = null; startSeason(season + 1); }
 function plant(p) { for (const k of p.seeds) board.add(k); voice('kalimba', SCALE[5], .5); voice('chime', SCALE[8], .5, AC ? AC.currentTime + .12 : 0); }
 const counts = list => { const c = {}; for (const k of list) c[k] = (c[k] || 0) + 1; return c; };
@@ -300,20 +310,21 @@ function renderShop() {
   const D = counts(board.deck()), price = s.freeCompost ? 0 : s.compostPrice;
   h += `<h3>Compost a seed <span>${s.freeCompost ? 'one free, gone for good' : price + ' coins for another'}</span></h3><div class="chips">${Object.keys(SEEDS).filter(k => D[k]).map(k => `<button class="chip" aria-label="Compost one ${SEEDS[k].name}" ${act('compost:' + k, coins < price || board.deck().length < 2)}>${img(k)}<b>${D[k]}</b></button>`).join('')}</div>`;
   h += `<h3>The cart</h3><div class="stack">`;
-  if (s.relic && !relics.includes(s.relic)) h += `<button class="row" ${act('relic', coins < RELICS[s.relic].price || relics.length >= TUNE.relicSlots)}><span class="tg">${RELICS[s.relic].g}</span><span><b>${RELICS[s.relic].name}</b>${RELICS[s.relic].text}</span><em>${RELICS[s.relic].price}</em></button>`;
+  for (const k of s.stock) h += `<button class="row" ${act('relic:' + k, coins < RELICS[k].price || relics.length >= TUNE.relicSlots)}><span class="tg">${RELICS[k].g}</span><span><b>${RELICS[k].name}</b>${RELICS[k].text}</span><em>${RELICS[k].price}</em></button>`;
+  if (s.stock.length && relics.length >= TUNE.relicSlots) h += `<p class="note">You carry ${TUNE.relicSlots} relics, which is all you can. Sell one to make room.</p>`;
   h += s.extraSold ? '<p class="note">Packet planted.</p>' : `<button class="row packet" ${act('extra', coins < TUNE.packetPrice)}><span class="seeds">${s.extra.seeds.map(k => img(k)).join('')}</span><span><b>${PACKETS[s.extra.type].name}</b>${packetText(s.extra)}${packetRules(s.extra)}</span><em>${TUNE.packetPrice}</em></button>`;
   h += `<button class="skip" ${act('reroll', coins < s.reroll)}>New stock for ${s.reroll} coins</button></div>`;
-  if (relics.length) h += `<h3>Your relics <span>drag one to the salesman to sell it for half</span></h3><div class="stack">${relics.map(k => `<div class="row own" data-own="${k}"><span class="tg">${RELICS[k].g}</span><span><b>${RELICS[k].name}</b>${RELICS[k].text}</span><em>${Math.floor(RELICS[k].price / 2)}</em></div>`).join('')}</div>`;
+  if (relics.length) h += `<h3>Your relics <span>drag one to the salesman to sell it for half</span></h3><div class="stack">${relics.map(k => `<div class="row own" data-own="${k}"><span class="tg">${RELICS[k].g}</span><span><b>${RELICS[k].name}</b>${relicText(k)}</span><em>${Math.floor(RELICS[k].price / 2)}</em></div>`).join('')}</div>`;
   $('shelf').innerHTML = h;
   $('nextSeason').textContent = s.packetDone === null ? 'Choose a packet or skip' : s.gift && !s.giftDone ? 'Choose a relic first' : `On to ${PALETTES[season % 4].name.toLowerCase()}`; $('nextSeason').disabled = s.packetDone === null || (s.gift && !s.giftDone);
 }
 function shopAct(a) {
   const [n, x] = a.split(':'), s = shop; if (!s) return; const spend = c => { if (coins < c) return false; coins -= c; return true; };
-  if (n === 'gift' && !s.giftDone) { relics.push(x); s.giftDone = x; if (s.relic === x) { const left = Object.keys(RELICS).filter(k => !relics.includes(k)); s.relic = left.length ? left[Math.floor(rnd() * left.length)] : null; } voice('bell', SCALE[5], .6); }
+  if (n === 'gift' && !s.giftDone) { relics.push(x); s.giftDone = x; voice('bell', SCALE[5], .6); }
   else if (n === 'packet' && s.packetDone === null) { s.packetDone = +x; plant(s.packets[+x]); }
   else if (n === 'skip') s.packetDone = -1;
   else if (n === 'compost') { const c = s.freeCompost ? 0 : s.compostPrice; if (board.deck().length > 1 && spend(c)) { if (c) s.compostPrice++; s.freeCompost = false; const it = board.compost(x), v = it && it.id && itemViews.get(it.id); if (v) v.remove(); voice('thud', SCALE[4], .6); } }
-  else if (n === 'relic' && s.relic && !relics.includes(s.relic) && relics.length < TUNE.relicSlots && spend(RELICS[s.relic].price)) { relics.push(s.relic); voice('bell', SCALE[5], .6); }
+  else if (n === 'relic' && s.stock.includes(x) && relics.length < TUNE.relicSlots && spend(RELICS[x].price)) { relics.push(x); s.stock.splice(s.stock.indexOf(x), 1); voice('bell', SCALE[5], .6); }
   else if (n === 'extra' && !s.extraSold && spend(TUNE.packetPrice)) { plant(s.extra); s.extraSold = true; }
   else if (n === 'reroll' && spend(s.reroll)) { s.reroll++; rollCart(); }
   updateHud(); renderShop();

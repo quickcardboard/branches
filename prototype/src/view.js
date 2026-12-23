@@ -277,7 +277,7 @@ class ItemView {
   update(dt, time) {
     if (this.bv.grown > this.s - .05 && (this.wait -= dt) <= 0 && this.pop < 1) this.pop = Math.min(1, this.pop + dt * 2.2);
     if (this.it.ripe && this.pop >= .6 && this.ripe < 1) this.ripe = Math.min(1, this.ripe + dt * 1.7);
-    this.dress(); this.group.rotation.z = Math.sin(time * 1.3 + this.ph) * (this.fruit ? .05 : .03);
+    this.dress(); if (this.swing > 0) this.swing = Math.max(0, this.swing - dt * .7); this.group.rotation.z = Math.sin(time * 1.3 + this.ph) * (this.fruit ? .05 : .03) - (this.swing || 0) * (this.swingDir || 1) * .45 * Math.sin((1 - (this.swing || 0)) * 16);
   }
   skin(mat) { for (const m of this.body.userData.skin) m.material = mat; }
   remove() { if (this.group.parent) this.group.parent.remove(this.group); this.state = 'gone'; itemViews.delete(this.it.id); const i = falling.indexOf(this); if (i >= 0) falling.splice(i, 1); }

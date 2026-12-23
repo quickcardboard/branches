@@ -132,12 +132,32 @@ class Shape {
 }
 const pointOn = (b, s) => { const f = Math.max(0, Math.min(b.pts.length - 1.001, s / STEPL)), i = Math.floor(f), t = f - i, p = b.pts[i], q = b.pts[i + 1]; return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; };
 const fruitAt = (b, i, k) => { const p = pointOn(b, spotS(i)), z = SIZE[k]; return [p[0], p[1] - z.stem - z.r - .02]; };
-/* Knocks: a falling fruit drops straight down and knocks loose every ripe fruit in its way on other branches, and those knock in turn.
-   Worked out at the cut, so the preview is exact. Every spot knocked bare buds again, so a cascade refuels the tree. */
-function knocks(drops, hanging, relics) {
-  const kin = k => relics.has('redribbon') && k === 'orange' ? 'cherry' : k, met = new Map(), q = [...drops];
-  while (q.length) { const f = q.shift(); for (const h of hanging) if (h.it.b !== f.it.b && f.y > h.y + .05 && Math.abs(f.x - h.x) < (SIZE[f.k].w + SIZE[h.k].w) * .85) { if (!met.has(h)) { met.set(h, []); q.push(h); } met.get(h).push(f); } }
-  return [...met].map(([hit, by]) => { const m = by.find(f => kin(f.k) === kin(hit.k)); return { hit, all: by, by: m || by[0], match: !!m }; });
+/* Falling fruit, worked out in full at the cut so the preview is exact; the game plays these paths back.
+   A fruit drops until it meets ripe fruit on another branch. A solid hit knocks that fruit loose, pushed away along the line of impact,
+   and the faller bounces off the other way. A graze only glances off. Fallen fruit do not collide in the air, and wood is behind them. */
+const FALL = { g: 8.5, dt: 1 / 90, bounce: .45, push: .8, hit: 1.15, reach: .92 }, TICK = 60 / 72 / 4;
+function tumble(drops, hanging, relics, wall) {                // drops: [{ it, k, x, y, t0 }]
+  const kin = k => relics.has('redribbon') && k === 'orange' ? 'cherry' : k, up = new Set(hanging), all = [], hits = [];
+  const start = (f, vx, vy, t0) => { const m = SIZE[f.k]; all.push({ it: f.it, k: f.k, x: f.x, y: f.y, vx, vy, t0, r: m.r, m: m.r * m.r, path: [f.x, f.y], events: [], brushed: new Set(), src: f }); };
+  for (const d of drops) start(d, 0, 0, d.t0);
+  for (let n = 0, live = all.length; live && n < 900; n++) {
+    live = 0; const t = n * FALL.dt;
+    for (const f of [...all]) {
+      if (f.down) continue; live++; if (t < f.t0) continue;
+      f.vy -= FALL.g * FALL.dt; f.x += f.vx * FALL.dt; f.y += f.vy * FALL.dt;
+      if (Math.abs(f.x) > wall && f.x * f.vx > 0) f.vx *= -.5;
+      for (const h of up) {
+        if (h.it.b === f.it.b) continue; const rr = (SIZE[f.k].w + SIZE[h.k].w) * FALL.reach, dx = f.x - h.x, dy = f.y - h.y, d = Math.hypot(dx, dy); if (d >= rr || d < 1e-6) continue;
+        const nx = dx / d, ny = dy / d, vn = f.vx * nx + f.vy * ny; if (vn >= 0) continue;
+        const solid = -vn > FALL.hit, m = SIZE[h.k].r ** 2, share = 2 * m / (m + f.m);
+        if (solid) { up.delete(h); start(h, nx * vn * FALL.push * (2 - share), ny * vn * FALL.push * (2 - share), t); f.events.push({ n: f.path.length / 2, to: h.it, solid }); hits.push({ hit: h, by: f, match: kin(f.k) === kin(h.k) }); }
+        else { f.x = h.x + nx * rr; f.y = h.y + ny * rr; if (!f.brushed.has(h)) { f.brushed.add(h); f.events.push({ n: f.path.length / 2, to: h.it, solid }); } }
+        const e = 1 + FALL.bounce * share; f.vx -= e * vn * nx; f.vy -= e * vn * ny;
+      }
+      f.path.push(f.x, f.y); if (f.y <= f.r) f.down = true;
+    }
+  }
+  return { hits, falls: all };
 }
 
 /* The board: a few branches, each with up to five spots, fed from one shuffled satchel. */
@@ -192,11 +212,15 @@ class Board {
   // a discard is picked by hand: it knocks nothing and leaves a gap, so its neighbours now sit side by side; nothing buds there this turn
   discard(it) { const b = it.b, i = this.lift(it); b.rest[i] = 1; this.mem.picks++; this.extra = 1; }
   hanging(skip = []) { return this.branches.flatMap(b => b.spots.map((it, i) => { if (!it || !it.ripe || !SEEDS[it.k].fruit || skip.includes(it)) return null; const [x, y] = fruitAt(b, i, it.k); return { it, k: it.k, x, y }; }).filter(Boolean)); }
-  // what would be knocked loose if these fell
-  hits(items, relics) { const all = this.hanging(), d = all.filter(h => items.includes(h.it)); return knocks(d, all.filter(h => !items.includes(h.it)), relics); }
+  // every path the fallen fruit take: wasted fruit drop at once, the others as the chain passes them
+  fall(items, res, relics) {
+    const all = this.hanging(), end = {}; let t = .1; res.steps.forEach(s => { end[s.i] = t; t += TICK * (s.type === 'fruit' ? 1 : 2); });
+    const drops = all.filter(h => items.includes(h.it)).map(h => ({ ...h, t0: end[items.indexOf(h.it)] || 0 }));
+    return tumble(drops, all.filter(h => !items.includes(h.it)), relics, this.shape.frame.x + .1);
+  }
   /* Everything a cut is worth: its chain, then what it knocks loose, then relics that look at the whole cut. Changes nothing. */
   play(items, relics) {
-    relics.mem = this.mem; const M = this.mem, res = scoreCut(items.map(i => i.k), relics), hits = this.hits(items, relics), after = [];
+    relics.mem = this.mem; const M = this.mem, res = scoreCut(items.map(i => i.k), relics), { hits, falls } = this.fall(items, res, relics), after = [];
     const adds = h => h.match || relics.has('windfall') ? 1 : 0, vals = h => h.match && relics.has('basket') ? worth(h.hit.k, relics) : 0;
     let value = res.value + hits.reduce((a, h) => a + vals(h), 0), mult = res.mult + hits.reduce((a, h) => a + adds(h), 0);
     const step = (tag, say, more) => after.push({ tag, say, value, mult, ...more });
@@ -208,7 +232,7 @@ class Board {
         if (act === 'lantern') { mult *= 2; step('pollen', SEEDS[it.k].name + ' ×2', { it }); } else if (act === 'honey') { mult += res.scored; step('pollen', SEEDS[it.k].name + ' +' + res.scored, { it }); } else if (act === 'mistletoe') { value += worth(res.lastFruit, relics); step('pollen', SEEDS[it.k].name + ' scores the last fruit again', { it }); } } }
       if (relics.has('roots') && M.waited) { mult *= 3; step('roots', '×3 mult'); }
     }
-    return { items, res, hits, after, adds, vals, value, mult, total: value * mult };
+    return { items, res, hits, falls, after, adds, vals, value, mult, total: value * mult };
   }
   // make a played cut real: knocked fruit leave, and the lasting relics grow
   settle(out, relics) {

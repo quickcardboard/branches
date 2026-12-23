@@ -5,7 +5,7 @@ const relicSet = () => new Set(relics), cutting = () => plays.some(p => p.cut);
 const fmt = n => Math.round(n).toLocaleString('en-US');
 
 /* ---------- playing a cut: the chain runs from the cut to the tip ---------- */
-const STEP_T = 60 / 72 / 4;                                    // a sixteenth note of the background music
+const STEP_T = TICK;                                    // a sixteenth note of the background music
 let rush = false, slowPulse = 0;
 const ripeBeyond = (b, from) => b.spots.slice(from).filter(i => i && i.ripe);
 function performCut(aim) {
@@ -30,8 +30,11 @@ function performCut(aim) {
   if (views.some(v => v.fruit)) showChain(play); updateHud(); return true;
 }
 const WASTE = toon({ color: 0x9a93a4, emissive: 0x2a2436 });
-// what falls on what is settled at the cut: each faller carries the list of fruit it will knock
-function assignHits(play, out) { for (const h of out.hits) { const b = itemViews.get(h.hit.it.id), info = { v: b, match: h.match, adds: out.adds(h), val: out.vals(h) }; if (!b) continue; for (const f of h.all) { const a = itemViews.get(f.it.id); if (a) (a.hits = a.hits || []).push({ ...info }); } b.doomed = true; b.play = play; play.members.add(b); } }
+// how everything falls is settled at the cut: each fruit carries its path and what it strikes on the way
+function assignHits(play, out) {
+  const by = new Map(out.hits.map(h => [h.hit.it, h]));
+  for (const f of out.falls) { const v = itemViews.get(f.it.id); if (!v) continue; v.path = f.path; v.tt = 0; v.events = f.events.map(e => { const h = by.get(e.to); return { at: e.n * FALL.dt, solid: e.solid, v: itemViews.get(e.to.id), match: e.solid && h.match, adds: e.solid ? out.adds(h) : 0, val: e.solid ? out.vals(h) : 0 }; }); if (by.has(f.it)) { v.doomed = true; v.play = play; play.members.add(v); } }
+}
 function release(v, play) {
   if (v.state === 'ride') { const g = v.ghost.group; v.pos.set(0, v.off, .03).add(v.group.position).applyQuaternion(g.quaternion).add(g.position); g.remove(v.group); v.vel.set(0, -.2, 0); }
   else { treeG.remove(v.group); v.vel.set(0, -.3, 0); }
@@ -100,17 +103,24 @@ function waitTurn() {
 $('waitBtn').addEventListener('click', waitTurn);
 
 /* ---------- physics: fruit fall, bounce off wood and knock ripe fruit loose ---------- */
-const G = 8.5, STEP = 1 / 120, _n = new V3(), _w = new V3();
+const G = FALL.g, STEP = 1 / 120, _n = new V3(), _w = new V3();
+function strike(f, h) {
+  const v = h.v, p = f.play; if (!v || v.state !== 'hang') return;
+  if (!h.solid) { v.swing = 1; v.swingDir = f.pos.x > v.pos.x ? 1 : -1; voice('kalimba', RISE(p.i || 0) - 12, .25); return; }        // a graze only sets it swinging
+  release(v, p); v.knocked = true; f.flash = v.flash = 1; slowPulse = Math.max(slowPulse, .16);
+  p.knocks += h.adds; p.extra += h.val; if ((h.adds || h.val) && p.value) showChain(p, !!h.adds);
+  if (h.match) { emitMotes(v.pos, 0xffe08a, 16, 1.3); voice('bell', RISE((p.i || 0) + p.knocks), .7); voice('piano', RISE((p.i || 0) + p.knocks) - 12, .4); } else { emitMotes(v.pos, 0xffffff, 5); voice('kalimba', RISE(p.i || 0), .45); }
+}
 function physics(dt) {
   for (const f of falling) {
     if (f.state !== 'fall') continue;
-    f.vel.y -= G * dt; f.pos.addScaledVector(f.vel, dt);
-    if (f.hits && !f.landed) for (const h of [...f.hits]) {
-      const v = h.v, p = f.play; if (f.pos.y > v.pos.y + (f.r + v.r) * .8) continue; f.hits.splice(f.hits.indexOf(h), 1); if (v.state !== 'hang') continue;
-      release(v, p); v.vel.set(0, Math.min(-.5, f.vel.y * .5), 0); v.knocked = true; f.vel.y *= .45; f.flash = v.flash = 1; slowPulse = Math.max(slowPulse, .22);
-      p.knocks += h.adds; p.extra += h.val; if ((h.adds || h.val) && p.value) showChain(p, !!h.adds);
-      if (h.match) {  emitMotes(v.pos, 0xffe08a, 16, 1.3); voice('bell', RISE((p.i || 0) + p.knocks), .7); voice('piano', RISE((p.i || 0) + p.knocks) - 12, .4); } else { emitMotes(v.pos, 0xffffff, 5); voice('kalimba', RISE(p.i || 0), .45); }
-    }
+    if (f.path) {                                              // follow the path; ease in from where the sinking branch let go
+      if (!f.off0) { f.off0 = [f.pos.x - f.path[0], f.pos.y - f.path[1]]; f.ease = Math.min(.25, f.events.length ? f.events[0].at : .25) || .02; }
+      f.tt += dt; const P = f.path, N = P.length / 2 - 1, u = Math.min(N, f.tt / FALL.dt), i = Math.min(N - 1, u | 0), q = u - i, k = 1 - smooth(clamp(f.tt / f.ease, 0, 1)), dx = P[i * 2 + 2] - P[i * 2], dy = P[i * 2 + 3] - P[i * 2 + 1];
+      f.pos.x = P[i * 2] + dx * q + f.off0[0] * k; f.pos.y = P[i * 2 + 1] + dy * q + f.off0[1] * k; f.vel.set(dx / FALL.dt, dy / FALL.dt, 0);
+      while (f.events.length && f.tt >= f.events[0].at) strike(f, f.events.shift());
+      if (u >= N) { while (f.events.length) strike(f, f.events.shift()); f.path = null; f.pos.y = Math.min(f.pos.y, f.r - .001); }
+    } else { f.vel.y -= G * dt; f.pos.addScaledVector(f.vel, dt); }
     if (f.pos.y < f.r) { f.pos.y = f.r; if (!f.landed) { f.landed = true; emitMotes(f.pos, f.waste || f.knocked ? 0x9a90a8 : f.L.color, f.waste || f.knocked ? 3 : 12); voice(f.waste ? 'thud' : f.L.voice, SCALE[CHORDS[chordIdx].start + (falling.indexOf(f) % 3)], .3); } f.vel.x += (fxRand() - .5) * 1.4; f.vel.z += fxRand() * .5; if (f.vel.y < -1.2) f.vel.y *= -.25; else f.vel.y = 0; f.vel.x *= 1 - 3 * dt; f.vel.z *= 1 - 3 * dt; }
   }
   for (let i = 0; i < falling.length; i++) for (let j = i + 1; j < falling.length; j++) {
@@ -141,7 +151,7 @@ function updateFalling(dt, rdt) {
 }
 
 /* ---------- swipe to cut: the blade cuts the first branch it crosses. Resting a finger on a branch previews that cut. ---------- */
-const _v = new V3(), SWIPE = 320, CROSS = .34, PEEK_MS = 220;     // px/s to count as a swipe; |sin| of the angle to the branch
+const _v = new V3(), _p = new V3(), SWIPE = 320, CROSS = .34, PEEK_MS = 220;     // px/s to count as a swipe; |sin| of the angle to the branch
 function toScreen(p, o = {}) { _v.copy(p).applyMatrix4(world.matrixWorld).project(camera); o.x = (_v.x * .5 + .5) * W(); o.y = (-_v.y * .5 + .5) * H(); o.z = _v.z; return o; }
 function aimFor(bv, s) {                                       // what a cut here would bring down; null when there is nothing past it
   const b = bv.b; let last = -1; b.spots.forEach((x, i) => { if (x) last = i; }); if (bv.b.gone || last < 0 || spotS(last) < s) return null;
@@ -173,7 +183,8 @@ function setAim(a) {
   clearLit(); aim = a; if (!a) return;
   const used = new Set(a.res.steps.map(s => s.i));
   a.items.forEach((it, i) => { const v = itemViews.get(it.id); if (!v) return; lit.push(v); const on = used.has(i) || a.res.on.has(i); v.skin(on ? v.L.hi : v.fruit ? WASTE : v.L.mat); if (on) v.group.scale.setScalar(1.1); });
-  a.hits = a.out.hits.map(h => ({ v: itemViews.get(h.hit.it.id), by: itemViews.get(h.by.it.id), match: h.match })).filter(h => h.v && h.by);
+  a.hits = a.out.hits.map(h => ({ v: itemViews.get(h.hit.it.id), match: h.match })).filter(h => h.v);
+  a.paths = a.out.falls.filter(f => f.events.some(e => e.solid)).map(f => ({ path: f.path, n: f.events.filter(e => e.solid).pop().n }));
   for (const h of a.hits) setDim(h.v.group, false);            // fruit it would knock loose stays bright
 }
 function endAim() { if (!aim && !lit.length) return; clearLit(); aim = null; dimOthers(null); }
@@ -223,7 +234,9 @@ function drawOverlay() {
   if (mode === 'peek' && aim) {
     tctx.beginPath(); for (let s = aim.s; s <= aim.bv.grown; s += STEPL) { toScreen(aim.bv.at(s), q); s === aim.s ? tctx.moveTo(q.x, q.y) : tctx.lineTo(q.x, q.y); }
     tctx.strokeStyle = 'rgba(255,226,150,.45)'; tctx.lineWidth = 9; tctx.stroke(); tctx.strokeStyle = 'rgba(255,238,180,.9)'; tctx.lineWidth = 2; tctx.stroke();
-    for (const { v, by, match } of aim.hits) { toScreen(by.pos, q); toScreen(v.pos, r); tctx.setLineDash([2, 6]); tctx.lineWidth = 1.4; tctx.strokeStyle = match ? 'rgba(255,224,140,.9)' : 'rgba(255,250,235,.55)'; tctx.beginPath(); tctx.moveTo(q.x, q.y + 16); tctx.lineTo(r.x, r.y - 18); tctx.stroke(); tctx.setLineDash([]); tctx.lineWidth = match ? 3 : 1.5; tctx.beginPath(); tctx.arc(r.x, r.y, 20, 0, 6.29); tctx.stroke(); }
+    tctx.setLineDash([2, 6]); tctx.lineWidth = 1.6; tctx.strokeStyle = 'rgba(255,244,214,.75)';
+    for (const { path, n } of aim.paths) { tctx.beginPath(); for (let i = 0; i <= n; i = i < n ? Math.min(n, i + 3) : n + 1) { toScreen(_p.set(path[Math.min(i, path.length / 2 - 1) * 2], path[Math.min(i, path.length / 2 - 1) * 2 + 1], .1), q); i ? tctx.lineTo(q.x, q.y) : tctx.moveTo(q.x, q.y); } tctx.stroke(); }
+    tctx.setLineDash([]); for (const { v, match } of aim.hits) { toScreen(v.pos, r); tctx.lineWidth = match ? 3 : 1.5; tctx.strokeStyle = match ? 'rgba(255,224,140,.9)' : 'rgba(255,250,235,.55)'; tctx.beginPath(); tctx.arc(r.x, r.y, 21, 0, 6.29); tctx.stroke(); }
     const nx = -Math.sin(aim.dir), ny = Math.cos(aim.dir); tctx.strokeStyle = '#fff6da'; tctx.lineWidth = 3; tctx.beginPath(); tctx.moveTo(aim.x - nx * 13, aim.y - ny * 13); tctx.lineTo(aim.x + nx * 13, aim.y + ny * 13); tctx.stroke();
   }
   for (const L of [...links]) { L.t -= 1 / 40; if (L.t <= 0) { links.splice(links.indexOf(L), 1); continue; } if (L.a.state !== 'gone') toScreen(worldPos(L.a), L.p = L.p || {}); toScreen(worldPos(L.b), r); if (!L.p) continue; tctx.strokeStyle = `rgba(240,255,205,${L.t})`; tctx.lineWidth = 3; tctx.beginPath(); tctx.moveTo(L.p.x, L.p.y); tctx.quadraticCurveTo((L.p.x + r.x) / 2, Math.min(L.p.y, r.y) - 26, r.x, r.y); tctx.stroke(); }

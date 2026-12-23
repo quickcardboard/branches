@@ -73,9 +73,9 @@ h1, h2 { font-family: var(--display); font-weight: 600; margin: 0; text-wrap: ba
 <div id="about"></div>
 <div id="relics" aria-label="Your relics"></div>
 <div id="tip"></div><div id="toast" aria-live="polite"></div>
-<div id="foot"><button class="icon-btn" id="satchelBtn" aria-label="Open the satchel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7c0-5 8-5 8 0"/><path d="M5 8h14l1.5 9c.3 2-1 4-3.5 4h-10c-2.5 0-3.8-2-3.5-4z"/><path d="M4.5 12c4 3 11 3 15 0"/></svg><span id="satchelN"></span></button><button class="icon-btn" id="waitBtn" aria-label="Let it grow: spend a cut to let a turn pass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-9"/><path d="M12 13c0-4 3-6 7-6 0 4-3 6-7 6z"/><path d="M12 16c0-3-2-5-6-5 0 3 2 5 6 5z"/></svg>Let it grow<i></i></button><div style="text-align:right"><div id="coinsHud"></div><div id="ver">v10.4</div></div></div>
+<div id="foot"><button class="icon-btn" id="satchelBtn" aria-label="Open the satchel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7c0-5 8-5 8 0"/><path d="M5 8h14l1.5 9c.3 2-1 4-3.5 4h-10c-2.5 0-3.8-2-3.5-4z"/><path d="M4.5 12c4 3 11 3 15 0"/></svg><span id="satchelN"></span></button><button class="icon-btn" id="waitBtn" aria-label="Let it grow: spend a cut to let a turn pass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-9"/><path d="M12 13c0-4 3-6 7-6 0 4-3 6-7 6z"/><path d="M12 16c0-3-2-5-6-5 0 3 2 5 6 5z"/></svg>Let it grow<i></i></button><div style="text-align:right"><div id="coinsHud"></div><div id="ver">v10.5</div></div></div>
 <div id="satchel" class="sheet" aria-label="Your satchel"><div class="inner"><h2>Your satchel</h2><p class="note">Seeds still to be drawn, out of all you own. A seed goes to the discard bag as soon as it is drawn, and what grows on the tree is yours to use. When the satchel runs out, the bag refills it.</p><div id="satchelList" class="stack" style="margin-top:14px"></div>
-  <h3>How a cut scores</h3><p class="note">Neighbouring fruit that are all alike, or all different, set the multiplier: three in a row make ×3. Then the chain runs from your cut to the tip. Fruit add value and flowers change the multiplier, so order matters.</p><h3>Turns</h3><p class="note">After every cut, discard or wait, buds ripen and the tree draws five new seeds. A falling fruit knocks loose every ripe fruit below it on other branches, and those knock in turn. Each one knocked by its own kind adds 1 to the multiplier, and every spot knocked bare buds again. The tree can only hold so much, but it grows larger every year. Discards are picked by hand and knock nothing.</p>
+  <h3>How a cut scores</h3><p class="note">Neighbouring fruit that are all alike, or all different, set the multiplier: three in a row make ×3. Then the chain runs from your cut to the tip. Fruit add value and flowers change the multiplier, so order matters.</p><h3>Turns</h3><p class="note">After every cut, discard or wait, buds ripen and the tree draws five new seeds. A falling fruit bounces off ripe fruit on other branches. A solid hit knocks that fruit loose, pushed away from the blow, and it can knock others in turn; a graze only makes it swing. Each one knocked by its own kind adds 1 to the multiplier, and every spot knocked bare buds again. The tree can only hold so much, but it grows larger every year. Discards are picked by hand and knock nothing.</p>
   <button id="restart" class="skip" style="width:100%;margin-top:22px">Start a new tree</button></div><div class="dock"><button id="closeSatchel" class="main">Back to the tree</button></div></div>
 <div id="shop" class="sheet" aria-label="The travelling salesman"><div class="inner"><header id="cart"><h2>The travelling salesman</h2><p id="payout"></p><p id="wallet"></p></header><div id="shelf"></div></div><div class="dock"><button id="nextSeason" class="main"></button></div></div>
 <div id="over" class="veil"><div class="card"><h1>The tree falls dormant</h1><p id="overText"></p><button id="again" class="main">Plant a new tree</button></div></div>
@@ -219,12 +219,32 @@ class Shape {
 }
 const pointOn = (b, s) => { const f = Math.max(0, Math.min(b.pts.length - 1.001, s / STEPL)), i = Math.floor(f), t = f - i, p = b.pts[i], q = b.pts[i + 1]; return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; };
 const fruitAt = (b, i, k) => { const p = pointOn(b, spotS(i)), z = SIZE[k]; return [p[0], p[1] - z.stem - z.r - .02]; };
-/* Knocks: a falling fruit drops straight down and knocks loose every ripe fruit in its way on other branches, and those knock in turn.
-   Worked out at the cut, so the preview is exact. Every spot knocked bare buds again, so a cascade refuels the tree. */
-function knocks(drops, hanging, relics) {
-  const kin = k => relics.has('redribbon') && k === 'orange' ? 'cherry' : k, met = new Map(), q = [...drops];
-  while (q.length) { const f = q.shift(); for (const h of hanging) if (h.it.b !== f.it.b && f.y > h.y + .05 && Math.abs(f.x - h.x) < (SIZE[f.k].w + SIZE[h.k].w) * .85) { if (!met.has(h)) { met.set(h, []); q.push(h); } met.get(h).push(f); } }
-  return [...met].map(([hit, by]) => { const m = by.find(f => kin(f.k) === kin(hit.k)); return { hit, all: by, by: m || by[0], match: !!m }; });
+/* Falling fruit, worked out in full at the cut so the preview is exact; the game plays these paths back.
+   A fruit drops until it meets ripe fruit on another branch. A solid hit knocks that fruit loose, pushed away along the line of impact,
+   and the faller bounces off the other way. A graze only glances off. Fallen fruit do not collide in the air, and wood is behind them. */
+const FALL = { g: 8.5, dt: 1 / 90, bounce: .45, push: .8, hit: 1.15, reach: .92 }, TICK = 60 / 72 / 4;
+function tumble(drops, hanging, relics, wall) {                // drops: [{ it, k, x, y, t0 }]
+  const kin = k => relics.has('redribbon') && k === 'orange' ? 'cherry' : k, up = new Set(hanging), all = [], hits = [];
+  const start = (f, vx, vy, t0) => { const m = SIZE[f.k]; all.push({ it: f.it, k: f.k, x: f.x, y: f.y, vx, vy, t0, r: m.r, m: m.r * m.r, path: [f.x, f.y], events: [], brushed: new Set(), src: f }); };
+  for (const d of drops) start(d, 0, 0, d.t0);
+  for (let n = 0, live = all.length; live && n < 900; n++) {
+    live = 0; const t = n * FALL.dt;
+    for (const f of [...all]) {
+      if (f.down) continue; live++; if (t < f.t0) continue;
+      f.vy -= FALL.g * FALL.dt; f.x += f.vx * FALL.dt; f.y += f.vy * FALL.dt;
+      if (Math.abs(f.x) > wall && f.x * f.vx > 0) f.vx *= -.5;
+      for (const h of up) {
+        if (h.it.b === f.it.b) continue; const rr = (SIZE[f.k].w + SIZE[h.k].w) * FALL.reach, dx = f.x - h.x, dy = f.y - h.y, d = Math.hypot(dx, dy); if (d >= rr || d < 1e-6) continue;
+        const nx = dx / d, ny = dy / d, vn = f.vx * nx + f.vy * ny; if (vn >= 0) continue;
+        const solid = -vn > FALL.hit, m = SIZE[h.k].r ** 2, share = 2 * m / (m + f.m);
+        if (solid) { up.delete(h); start(h, nx * vn * FALL.push * (2 - share), ny * vn * FALL.push * (2 - share), t); f.events.push({ n: f.path.length / 2, to: h.it, solid }); hits.push({ hit: h, by: f, match: kin(f.k) === kin(h.k) }); }
+        else { f.x = h.x + nx * rr; f.y = h.y + ny * rr; if (!f.brushed.has(h)) { f.brushed.add(h); f.events.push({ n: f.path.length / 2, to: h.it, solid }); } }
+        const e = 1 + FALL.bounce * share; f.vx -= e * vn * nx; f.vy -= e * vn * ny;
+      }
+      f.path.push(f.x, f.y); if (f.y <= f.r) f.down = true;
+    }
+  }
+  return { hits, falls: all };
 }
 
 /* The board: a few branches, each with up to five spots, fed from one shuffled satchel. */
@@ -279,11 +299,15 @@ class Board {
   // a discard is picked by hand: it knocks nothing and leaves a gap, so its neighbours now sit side by side; nothing buds there this turn
   discard(it) { const b = it.b, i = this.lift(it); b.rest[i] = 1; this.mem.picks++; this.extra = 1; }
   hanging(skip = []) { return this.branches.flatMap(b => b.spots.map((it, i) => { if (!it || !it.ripe || !SEEDS[it.k].fruit || skip.includes(it)) return null; const [x, y] = fruitAt(b, i, it.k); return { it, k: it.k, x, y }; }).filter(Boolean)); }
-  // what would be knocked loose if these fell
-  hits(items, relics) { const all = this.hanging(), d = all.filter(h => items.includes(h.it)); return knocks(d, all.filter(h => !items.includes(h.it)), relics); }
+  // every path the fallen fruit take: wasted fruit drop at once, the others as the chain passes them
+  fall(items, res, relics) {
+    const all = this.hanging(), end = {}; let t = .1; res.steps.forEach(s => { end[s.i] = t; t += TICK * (s.type === 'fruit' ? 1 : 2); });
+    const drops = all.filter(h => items.includes(h.it)).map(h => ({ ...h, t0: end[items.indexOf(h.it)] || 0 }));
+    return tumble(drops, all.filter(h => !items.includes(h.it)), relics, this.shape.frame.x + .1);
+  }
   /* Everything a cut is worth: its chain, then what it knocks loose, then relics that look at the whole cut. Changes nothing. */
   play(items, relics) {
-    relics.mem = this.mem; const M = this.mem, res = scoreCut(items.map(i => i.k), relics), hits = this.hits(items, relics), after = [];
+    relics.mem = this.mem; const M = this.mem, res = scoreCut(items.map(i => i.k), relics), { hits, falls } = this.fall(items, res, relics), after = [];
     const adds = h => h.match || relics.has('windfall') ? 1 : 0, vals = h => h.match && relics.has('basket') ? worth(h.hit.k, relics) : 0;
     let value = res.value + hits.reduce((a, h) => a + vals(h), 0), mult = res.mult + hits.reduce((a, h) => a + adds(h), 0);
     const step = (tag, say, more) => after.push({ tag, say, value, mult, ...more });
@@ -295,7 +319,7 @@ class Board {
         if (act === 'lantern') { mult *= 2; step('pollen', SEEDS[it.k].name + ' ×2', { it }); } else if (act === 'honey') { mult += res.scored; step('pollen', SEEDS[it.k].name + ' +' + res.scored, { it }); } else if (act === 'mistletoe') { value += worth(res.lastFruit, relics); step('pollen', SEEDS[it.k].name + ' scores the last fruit again', { it }); } } }
       if (relics.has('roots') && M.waited) { mult *= 3; step('roots', '×3 mult'); }
     }
-    return { items, res, hits, after, adds, vals, value, mult, total: value * mult };
+    return { items, res, hits, falls, after, adds, vals, value, mult, total: value * mult };
   }
   // make a played cut real: knocked fruit leave, and the lasting relics grow
   settle(out, relics) {
@@ -615,7 +639,7 @@ class ItemView {
   update(dt, time) {
     if (this.bv.grown > this.s - .05 && (this.wait -= dt) <= 0 && this.pop < 1) this.pop = Math.min(1, this.pop + dt * 2.2);
     if (this.it.ripe && this.pop >= .6 && this.ripe < 1) this.ripe = Math.min(1, this.ripe + dt * 1.7);
-    this.dress(); this.group.rotation.z = Math.sin(time * 1.3 + this.ph) * (this.fruit ? .05 : .03);
+    this.dress(); if (this.swing > 0) this.swing = Math.max(0, this.swing - dt * .7); this.group.rotation.z = Math.sin(time * 1.3 + this.ph) * (this.fruit ? .05 : .03) - (this.swing || 0) * (this.swingDir || 1) * .45 * Math.sin((1 - (this.swing || 0)) * 16);
   }
   skin(mat) { for (const m of this.body.userData.skin) m.material = mat; }
   remove() { if (this.group.parent) this.group.parent.remove(this.group); this.state = 'gone'; itemViews.delete(this.it.id); const i = falling.indexOf(this); if (i >= 0) falling.splice(i, 1); }
@@ -757,7 +781,7 @@ const relicSet = () => new Set(relics), cutting = () => plays.some(p => p.cut);
 const fmt = n => Math.round(n).toLocaleString('en-US');
 
 /* ---------- playing a cut: the chain runs from the cut to the tip ---------- */
-const STEP_T = 60 / 72 / 4;                                    // a sixteenth note of the background music
+const STEP_T = TICK;                                    // a sixteenth note of the background music
 let rush = false, slowPulse = 0;
 const ripeBeyond = (b, from) => b.spots.slice(from).filter(i => i && i.ripe);
 function performCut(aim) {
@@ -782,8 +806,11 @@ function performCut(aim) {
   if (views.some(v => v.fruit)) showChain(play); updateHud(); return true;
 }
 const WASTE = toon({ color: 0x9a93a4, emissive: 0x2a2436 });
-// what falls on what is settled at the cut: each faller carries the list of fruit it will knock
-function assignHits(play, out) { for (const h of out.hits) { const b = itemViews.get(h.hit.it.id), info = { v: b, match: h.match, adds: out.adds(h), val: out.vals(h) }; if (!b) continue; for (const f of h.all) { const a = itemViews.get(f.it.id); if (a) (a.hits = a.hits || []).push({ ...info }); } b.doomed = true; b.play = play; play.members.add(b); } }
+// how everything falls is settled at the cut: each fruit carries its path and what it strikes on the way
+function assignHits(play, out) {
+  const by = new Map(out.hits.map(h => [h.hit.it, h]));
+  for (const f of out.falls) { const v = itemViews.get(f.it.id); if (!v) continue; v.path = f.path; v.tt = 0; v.events = f.events.map(e => { const h = by.get(e.to); return { at: e.n * FALL.dt, solid: e.solid, v: itemViews.get(e.to.id), match: e.solid && h.match, adds: e.solid ? out.adds(h) : 0, val: e.solid ? out.vals(h) : 0 }; }); if (by.has(f.it)) { v.doomed = true; v.play = play; play.members.add(v); } }
+}
 function release(v, play) {
   if (v.state === 'ride') { const g = v.ghost.group; v.pos.set(0, v.off, .03).add(v.group.position).applyQuaternion(g.quaternion).add(g.position); g.remove(v.group); v.vel.set(0, -.2, 0); }
   else { treeG.remove(v.group); v.vel.set(0, -.3, 0); }
@@ -852,17 +879,24 @@ function waitTurn() {
 $('waitBtn').addEventListener('click', waitTurn);
 
 /* ---------- physics: fruit fall, bounce off wood and knock ripe fruit loose ---------- */
-const G = 8.5, STEP = 1 / 120, _n = new V3(), _w = new V3();
+const G = FALL.g, STEP = 1 / 120, _n = new V3(), _w = new V3();
+function strike(f, h) {
+  const v = h.v, p = f.play; if (!v || v.state !== 'hang') return;
+  if (!h.solid) { v.swing = 1; v.swingDir = f.pos.x > v.pos.x ? 1 : -1; voice('kalimba', RISE(p.i || 0) - 12, .25); return; }        // a graze only sets it swinging
+  release(v, p); v.knocked = true; f.flash = v.flash = 1; slowPulse = Math.max(slowPulse, .16);
+  p.knocks += h.adds; p.extra += h.val; if ((h.adds || h.val) && p.value) showChain(p, !!h.adds);
+  if (h.match) { emitMotes(v.pos, 0xffe08a, 16, 1.3); voice('bell', RISE((p.i || 0) + p.knocks), .7); voice('piano', RISE((p.i || 0) + p.knocks) - 12, .4); } else { emitMotes(v.pos, 0xffffff, 5); voice('kalimba', RISE(p.i || 0), .45); }
+}
 function physics(dt) {
   for (const f of falling) {
     if (f.state !== 'fall') continue;
-    f.vel.y -= G * dt; f.pos.addScaledVector(f.vel, dt);
-    if (f.hits && !f.landed) for (const h of [...f.hits]) {
-      const v = h.v, p = f.play; if (f.pos.y > v.pos.y + (f.r + v.r) * .8) continue; f.hits.splice(f.hits.indexOf(h), 1); if (v.state !== 'hang') continue;
-      release(v, p); v.vel.set(0, Math.min(-.5, f.vel.y * .5), 0); v.knocked = true; f.vel.y *= .45; f.flash = v.flash = 1; slowPulse = Math.max(slowPulse, .22);
-      p.knocks += h.adds; p.extra += h.val; if ((h.adds || h.val) && p.value) showChain(p, !!h.adds);
-      if (h.match) {  emitMotes(v.pos, 0xffe08a, 16, 1.3); voice('bell', RISE((p.i || 0) + p.knocks), .7); voice('piano', RISE((p.i || 0) + p.knocks) - 12, .4); } else { emitMotes(v.pos, 0xffffff, 5); voice('kalimba', RISE(p.i || 0), .45); }
-    }
+    if (f.path) {                                              // follow the path; ease in from where the sinking branch let go
+      if (!f.off0) { f.off0 = [f.pos.x - f.path[0], f.pos.y - f.path[1]]; f.ease = Math.min(.25, f.events.length ? f.events[0].at : .25) || .02; }
+      f.tt += dt; const P = f.path, N = P.length / 2 - 1, u = Math.min(N, f.tt / FALL.dt), i = Math.min(N - 1, u | 0), q = u - i, k = 1 - smooth(clamp(f.tt / f.ease, 0, 1)), dx = P[i * 2 + 2] - P[i * 2], dy = P[i * 2 + 3] - P[i * 2 + 1];
+      f.pos.x = P[i * 2] + dx * q + f.off0[0] * k; f.pos.y = P[i * 2 + 1] + dy * q + f.off0[1] * k; f.vel.set(dx / FALL.dt, dy / FALL.dt, 0);
+      while (f.events.length && f.tt >= f.events[0].at) strike(f, f.events.shift());
+      if (u >= N) { while (f.events.length) strike(f, f.events.shift()); f.path = null; f.pos.y = Math.min(f.pos.y, f.r - .001); }
+    } else { f.vel.y -= G * dt; f.pos.addScaledVector(f.vel, dt); }
     if (f.pos.y < f.r) { f.pos.y = f.r; if (!f.landed) { f.landed = true; emitMotes(f.pos, f.waste || f.knocked ? 0x9a90a8 : f.L.color, f.waste || f.knocked ? 3 : 12); voice(f.waste ? 'thud' : f.L.voice, SCALE[CHORDS[chordIdx].start + (falling.indexOf(f) % 3)], .3); } f.vel.x += (fxRand() - .5) * 1.4; f.vel.z += fxRand() * .5; if (f.vel.y < -1.2) f.vel.y *= -.25; else f.vel.y = 0; f.vel.x *= 1 - 3 * dt; f.vel.z *= 1 - 3 * dt; }
   }
   for (let i = 0; i < falling.length; i++) for (let j = i + 1; j < falling.length; j++) {
@@ -893,7 +927,7 @@ function updateFalling(dt, rdt) {
 }
 
 /* ---------- swipe to cut: the blade cuts the first branch it crosses. Resting a finger on a branch previews that cut. ---------- */
-const _v = new V3(), SWIPE = 320, CROSS = .34, PEEK_MS = 220;     // px/s to count as a swipe; |sin| of the angle to the branch
+const _v = new V3(), _p = new V3(), SWIPE = 320, CROSS = .34, PEEK_MS = 220;     // px/s to count as a swipe; |sin| of the angle to the branch
 function toScreen(p, o = {}) { _v.copy(p).applyMatrix4(world.matrixWorld).project(camera); o.x = (_v.x * .5 + .5) * W(); o.y = (-_v.y * .5 + .5) * H(); o.z = _v.z; return o; }
 function aimFor(bv, s) {                                       // what a cut here would bring down; null when there is nothing past it
   const b = bv.b; let last = -1; b.spots.forEach((x, i) => { if (x) last = i; }); if (bv.b.gone || last < 0 || spotS(last) < s) return null;
@@ -925,7 +959,8 @@ function setAim(a) {
   clearLit(); aim = a; if (!a) return;
   const used = new Set(a.res.steps.map(s => s.i));
   a.items.forEach((it, i) => { const v = itemViews.get(it.id); if (!v) return; lit.push(v); const on = used.has(i) || a.res.on.has(i); v.skin(on ? v.L.hi : v.fruit ? WASTE : v.L.mat); if (on) v.group.scale.setScalar(1.1); });
-  a.hits = a.out.hits.map(h => ({ v: itemViews.get(h.hit.it.id), by: itemViews.get(h.by.it.id), match: h.match })).filter(h => h.v && h.by);
+  a.hits = a.out.hits.map(h => ({ v: itemViews.get(h.hit.it.id), match: h.match })).filter(h => h.v);
+  a.paths = a.out.falls.filter(f => f.events.some(e => e.solid)).map(f => ({ path: f.path, n: f.events.filter(e => e.solid).pop().n }));
   for (const h of a.hits) setDim(h.v.group, false);            // fruit it would knock loose stays bright
 }
 function endAim() { if (!aim && !lit.length) return; clearLit(); aim = null; dimOthers(null); }
@@ -975,7 +1010,9 @@ function drawOverlay() {
   if (mode === 'peek' && aim) {
     tctx.beginPath(); for (let s = aim.s; s <= aim.bv.grown; s += STEPL) { toScreen(aim.bv.at(s), q); s === aim.s ? tctx.moveTo(q.x, q.y) : tctx.lineTo(q.x, q.y); }
     tctx.strokeStyle = 'rgba(255,226,150,.45)'; tctx.lineWidth = 9; tctx.stroke(); tctx.strokeStyle = 'rgba(255,238,180,.9)'; tctx.lineWidth = 2; tctx.stroke();
-    for (const { v, by, match } of aim.hits) { toScreen(by.pos, q); toScreen(v.pos, r); tctx.setLineDash([2, 6]); tctx.lineWidth = 1.4; tctx.strokeStyle = match ? 'rgba(255,224,140,.9)' : 'rgba(255,250,235,.55)'; tctx.beginPath(); tctx.moveTo(q.x, q.y + 16); tctx.lineTo(r.x, r.y - 18); tctx.stroke(); tctx.setLineDash([]); tctx.lineWidth = match ? 3 : 1.5; tctx.beginPath(); tctx.arc(r.x, r.y, 20, 0, 6.29); tctx.stroke(); }
+    tctx.setLineDash([2, 6]); tctx.lineWidth = 1.6; tctx.strokeStyle = 'rgba(255,244,214,.75)';
+    for (const { path, n } of aim.paths) { tctx.beginPath(); for (let i = 0; i <= n; i = i < n ? Math.min(n, i + 3) : n + 1) { toScreen(_p.set(path[Math.min(i, path.length / 2 - 1) * 2], path[Math.min(i, path.length / 2 - 1) * 2 + 1], .1), q); i ? tctx.lineTo(q.x, q.y) : tctx.moveTo(q.x, q.y); } tctx.stroke(); }
+    tctx.setLineDash([]); for (const { v, match } of aim.hits) { toScreen(v.pos, r); tctx.lineWidth = match ? 3 : 1.5; tctx.strokeStyle = match ? 'rgba(255,224,140,.9)' : 'rgba(255,250,235,.55)'; tctx.beginPath(); tctx.arc(r.x, r.y, 21, 0, 6.29); tctx.stroke(); }
     const nx = -Math.sin(aim.dir), ny = Math.cos(aim.dir); tctx.strokeStyle = '#fff6da'; tctx.lineWidth = 3; tctx.beginPath(); tctx.moveTo(aim.x - nx * 13, aim.y - ny * 13); tctx.lineTo(aim.x + nx * 13, aim.y + ny * 13); tctx.stroke();
   }
   for (const L of [...links]) { L.t -= 1 / 40; if (L.t <= 0) { links.splice(links.indexOf(L), 1); continue; } if (L.a.state !== 'gone') toScreen(worldPos(L.a), L.p = L.p || {}); toScreen(worldPos(L.b), r); if (!L.p) continue; tctx.strokeStyle = `rgba(240,255,205,${L.t})`; tctx.lineWidth = 3; tctx.beginPath(); tctx.moveTo(L.p.x, L.p.y); tctx.quadraticCurveTo((L.p.x + r.x) / 2, Math.min(L.p.y, r.y) - 26, r.x, r.y); tctx.stroke(); }
